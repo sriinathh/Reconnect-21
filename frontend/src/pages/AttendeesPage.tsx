@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { CheckCircle2, GraduationCap, Search, UserPlus, Users, X } from "lucide-react";
@@ -18,16 +18,25 @@ const getInitials = (name: string) =>
 export default function AttendeesPage() {
   const { namedAttendees } = useReunion();
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<"all" | "confirmed">("all");
+  const [filter, setFilter] = useState<"all" | "confirmed" | "pending">("all");
   const [sort, setSort] = useState<"az" | "za" | "recent">("az");
   const [selected, setSelected] = useState<Attendee | null>(null);
+  const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [visibleCount, setVisibleCount] = useState(12);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedQuery(query.trim().toLowerCase()), 250);
+    return () => window.clearTimeout(timer);
+  }, [query]);
+
+  useEffect(() => setVisibleCount(12), [debouncedQuery, filter, sort]);
 
   const confirmedCount = namedAttendees.filter((a) => a.status === "Paid").length;
 
   const filtered = namedAttendees
     .filter((a) => {
-      const matchName = a.name.toLowerCase().includes(query.toLowerCase());
-      const matchStatus = filter === "all" || a.status === "Paid";
+      const matchName = a.name.toLowerCase().includes(debouncedQuery);
+      const matchStatus = filter === "all" || (filter === "confirmed" ? a.status === "Paid" : a.status !== "Paid");
       return matchName && matchStatus;
     })
     .sort((a, b) => {
@@ -108,6 +117,18 @@ export default function AttendeesPage() {
           </button>
           <button
             type="button"
+            onClick={() => setFilter("pending")}
+            className="rounded-full px-4 py-2 text-xs font-bold border cursor-pointer"
+            style={{
+              background: filter === "pending" ? "var(--primary)" : "var(--surface)",
+              color: filter === "pending" ? "var(--primary-contrast)" : "var(--text-secondary)",
+              borderColor: filter === "pending" ? "var(--primary)" : "var(--border)"
+            }}
+          >
+            Pending
+          </button>
+          <button
+            type="button"
             onClick={() => setFilter("confirmed")}
             className="rounded-full px-4 py-2 text-xs font-bold border cursor-pointer"
             style={{
@@ -134,7 +155,7 @@ export default function AttendeesPage() {
 
       {filtered.length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filtered.map((a, idx) => (
+          {filtered.slice(0, visibleCount).map((a, idx) => (
             <button
               key={a.id}
               type="button"
@@ -174,6 +195,13 @@ export default function AttendeesPage() {
           <p className="text-sm mt-1 max-w-md mx-auto" style={{ color: "var(--text-secondary)" }}>
             Real classmate names appear here as friends RSVP — we never invent fake names.
           </p>
+        </div>
+      )}
+      {filtered.length > visibleCount && (
+        <div className="text-center">
+          <button type="button" onClick={() => setVisibleCount((count) => count + 12)} className="rounded-full px-6 py-3 text-sm font-bold btn-outline-theme">
+            Load More Friends ({filtered.length - visibleCount} remaining)
+          </button>
         </div>
       )}
 

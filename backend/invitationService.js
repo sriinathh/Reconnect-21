@@ -81,8 +81,7 @@ function getGoogleCalendarLink(settings) {
 function generateInvitationPDF(attendee, settings, ticketQrBuf, upiQrAbsPath, outputDir) {
   return new Promise((resolve, reject) => {
     ensurePassToken(attendee);
-    const safeName = (attendee.name || "Friend").replace(/[^a-zA-Z0-9]/g, "_");
-    const filename = `Invitation-${attendee.passCode}-${safeName}.pdf`;
+    const filename = `ReConnect-21_Invitation_${attendee.passCode}.pdf`;
     const filePath = path.join(outputDir, filename);
 
     const doc = new PDFDocument({ size: "A4", margin: 42 });
@@ -96,17 +95,23 @@ function generateInvitationPDF(attendee, settings, ticketQrBuf, upiQrAbsPath, ou
     doc.fillColor("#FFFFFF").fontSize(28).font("Helvetica-Bold").text("ReConnect-21", 42, 46, { align: "center" });
     doc.fillColor("#D9B65D").fontSize(11).font("Helvetica-Oblique").text("Once Classmates, Forever Connected.", 42, 84, { align: "center" });
 
-    // Greeting
-    doc.fillColor("#087A45").fontSize(20).font("Helvetica-Bold").text("You're Invited!", 42, 148, { align: "center" });
-    doc.fillColor("#101B2C").fontSize(13).font("Helvetica-Bold").text("ReConnect-21 Friends Meetup", 42, 174, { align: "center" });
+    // Greeting + Farmhouse Photo
+    doc.fillColor("#087A45").fontSize(20).font("Helvetica-Bold").text("You're Invited!", 42, 144, { align: "center" });
+    doc.fillColor("#101B2C").fontSize(13).font("Helvetica-Bold").text("ReConnect-21 Friends Meetup", 42, 170, { align: "center" });
 
-    doc.fillColor("#064E36").fontSize(14).font("Helvetica-Bold").text(`Dear ${attendee.name || "Friend"},`, 42, 206);
-    doc.fillColor("#334155").fontSize(10.5).font("Helvetica").text(
+    const venueImgAbs = path.join(__dirname, "..", "frontend", "src", "assets", "venue-farmhouse.jpg");
+    const hasVenueImg = fs.existsSync(venueImgAbs);
+
+    doc.fillColor("#064E36").fontSize(14).font("Helvetica-Bold").text(`Dear ${attendee.name || "Friend"},`, 42, 200);
+    doc.fillColor("#334155").fontSize(10).font("Helvetica").text(
       "Some memories never fade, and some friendships never end. The time has come to reconnect!\n\nWe are excited to invite you to ReConnect-21, a special get-together for our Class of 2021 friends. Let's take a break from our busy schedules, revisit our school memories, share laughter, enjoy delicious food, music, games and create new memories together.",
       42,
-      228,
-      { width: doc.page.width - 84, lineGap: 3 }
+      222,
+      { width: hasVenueImg ? 330 : doc.page.width - 84, lineGap: 2.5 }
     );
+    if (hasVenueImg) {
+      doc.image(venueImgAbs, 386, 202, { width: 166, height: 96, fit: [166, 96] });
+    }
 
     // Event Details Box
     doc.roundedRect(42, 316, doc.page.width - 84, 72, 10).fill("#E8F6ED");
@@ -192,8 +197,11 @@ function buildInvitationEmailHTML({
   attendee,
   settings,
   hasHeroImg = false,
+  hasVenueImg = false,
   hasTicketQr = true,
   hasUpiQr = false,
+  heroDataUri = "",
+  venueDataUri = "",
   ticketQrDataUri = "",
   upiQrDataUri = ""
 }) {
@@ -201,6 +209,8 @@ function buildInvitationEmailHTML({
   const friendName = attendee.name || "Friend";
   const invStatus = (attendee.invitationStatus || "INVITED").toUpperCase();
   const calUrl = getGoogleCalendarLink(settings);
+  const heroSrc = heroDataUri || "cid:hero-photo";
+  const venueSrc = venueDataUri || "cid:venue-photo";
   const ticketSrc = ticketQrDataUri || "cid:ticket-qr";
   const upiSrc = upiQrDataUri || "cid:upi-qr";
 
@@ -228,15 +238,15 @@ function buildInvitationEmailHTML({
 
           <!-- DARK NAVY & EMERALD HEADER -->
           <tr>
-            <td style="background:linear-gradient(135deg,#0B162C 0%,#064E36 100%);padding:30px 22px 26px;text-align:center;color:#FFFFFF;">
+            <td style="background:linear-gradient(135deg,#0B162C 0%,#064E36 100%);padding:30px 22px 24px;text-align:center;color:#FFFFFF;">
               <div style="font-size:11px;font-weight:700;letter-spacing:3px;color:#A7F3D0;text-transform:uppercase;">— CLASS OF 2021 —</div>
               <div style="font-size:32px;font-weight:900;margin-top:8px;letter-spacing:-0.5px;">🎓 <span style="color:#FFFFFF;">ReConnect</span><span style="color:#4ADE80;">-21</span></div>
               <div style="font-size:14px;color:#D9B65D;font-style:italic;margin-top:6px;">Once Classmates, Forever Connected. ♡</div>
-              ${hasHeroImg ? `<div style="margin-top:18px;"><img src="cid:hero-photo" alt="Class of 2021 Friends" style="width:100%;max-height:200px;object-fit:cover;border-radius:14px;border:2px solid rgba(255,255,255,0.22);display:block;" /></div>` : ""}
+              ${hasVenueImg ? `<div style="margin-top:16px;"><img src="${venueSrc}" alt="Rock View Farm House" style="width:100%;max-height:175px;object-fit:cover;border-radius:14px;border:2px solid rgba(255,255,255,0.22);display:block;" /></div>` : ""}
             </td>
           </tr>
 
-          <!-- PERSONALIZED GREETING -->
+          <!-- PERSONALIZED GREETING + FRIENDSHIP PHOTO -->
           <tr>
             <td style="padding:26px 22px 16px;">
               <div style="text-align:center;">
@@ -254,6 +264,7 @@ function buildInvitationEmailHTML({
                   We are excited to invite you to ReConnect-21, a special get-together for our Class of 2021 friends. Let's take a break from our busy schedules, revisit our school memories, share laughter, enjoy delicious food, music, games and create new memories together.
                 </p>
               </div>
+              ${hasHeroImg ? `<div style="margin-top:16px;"><img src="${heroSrc}" alt="Class of 2021 Friends Reunion" style="width:100%;max-height:210px;object-fit:cover;border-radius:16px;border:1px solid #D1E9D8;display:block;" /></div>` : ""}
             </td>
           </tr>
 

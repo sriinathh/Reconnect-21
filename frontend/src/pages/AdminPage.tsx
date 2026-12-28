@@ -18,12 +18,15 @@ import {
 interface AdminAttendee {
   id: string;
   serial: number;
+  passCode?: string;
   name: string;
   email: string;
   phone: string;
   contribution: number;
-  status: "Unpaid" | "Pending Verification" | "Paid";
+  status: "UNPAID" | "PAYMENT SUBMITTED" | "PENDING VERIFICATION" | "PAID" | "REJECTED";
   invitationStatus?: string;
+  pdfGenerated?: boolean;
+  lastSentAt?: string;
   dateReceived?: string;
   utr?: string;
   receiptFile?: string;
@@ -37,6 +40,16 @@ interface AdminMediaItem {
   subtitle: string;
   src: string;
   approved: boolean;
+}
+
+interface AdminMemoryItem {
+  id: string;
+  author: string;
+  tag: string;
+  message: string;
+  time: string;
+  likes: number;
+  approved?: boolean;
 }
 
 interface AdminContactItem {
@@ -78,14 +91,17 @@ interface AdminOverview {
 
 interface EmailLog {
   id: string;
-  template: string;
+  template?: string;
+  emailType?: string;
   subject: string;
   mode: string;
-  total: number;
-  sentCount: number;
-  failedCount: number;
+  total?: number;
+  sentCount?: number;
+  failedCount?: number;
   skippedCount?: number;
   createdAt: string;
+  recipient?: string;
+  deliveryStatus?: string;
 }
 
 const fmtINR = (n: number) => `₹${Number(n || 0).toLocaleString("en-IN")}`;
@@ -99,6 +115,7 @@ export default function AdminPage() {
   const [attendees, setAttendees] = useState<AdminAttendee[]>([]);
   const [logs, setLogs] = useState<EmailLog[]>([]);
   const [adminMedia, setAdminMedia] = useState<AdminMediaItem[]>([]);
+  const [adminMemories, setAdminMemories] = useState<AdminMemoryItem[]>([]);
   const [contacts, setContacts] = useState<AdminContactItem[]>([]);
   const [pollQuestion, setPollQuestion] = useState("");
   const [pollOptionsText, setPollOptionsText] = useState("");
@@ -106,6 +123,7 @@ export default function AdminPage() {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [msg, setMsg] = useState("");
   const [emailPreviewHtml, setEmailPreviewHtml] = useState<string | null>(null);
+  const [emailProgress, setEmailProgress] = useState({ running: false, total: 0, sent: 0, failed: 0, remaining: 0, current: "" });
 
   const [newFriend, setNewFriend] = useState({ name: "", email: "", phone: "" });
   const [upiId, setUpiId] = useState("");
@@ -115,6 +133,7 @@ export default function AdminPage() {
   const [allowDuplicate, setAllowDuplicate] = useState(false);
   const [sending, setSending] = useState(false);
   const qrInputRef = useRef<HTMLInputElement>(null);
+  const excelInputRef = useRef<HTMLInputElement>(null);
 
   const authFetch = useCallback(
     async (url: string, opts: RequestInit = {}) => {
@@ -135,11 +154,12 @@ export default function AdminPage() {
   const loadAdmin = useCallback(async () => {
     if (!adminKey) return;
     try {
-      const [ovRes, atRes, lgRes, mdRes, ctRes] = await Promise.all([
+      const [ovRes, atRes, lgRes, mdRes, mmRes, ctRes] = await Promise.all([
         authFetch("/api/admin/overview"),
         authFetch("/api/admin/attendees"),
         authFetch("/api/admin/emails/logs"),
         authFetch("/api/admin/media"),
+        authFetch("/api/admin/memories"),
         authFetch("/api/admin/contacts")
       ]);
       const ov: AdminOverview = await ovRes.json();
@@ -149,6 +169,7 @@ export default function AdminPage() {
       setAttendees(await atRes.json());
       setLogs(await lgRes.json());
       setAdminMedia(await mdRes.json());
+      setAdminMemories(await mmRes.json());
       setContacts(await ctRes.json());
       setAuthError("");
     } catch (e) {
@@ -159,6 +180,19 @@ export default function AdminPage() {
   useEffect(() => {
     loadAdmin();
   }, [loadAdmin]);
+
+  useEffect(() => {
+    if (!sending || !adminKey) return;
+    const timer = window.setInterval(async () => {
+      try {
+        const res = await authFetch("/api/admin/emails/progress");
+        if (res.ok) setEmailProgress(await res.json());
+      } catch {
+        // Progress is supplementary; the send response remains authoritative.
+      }
+    }, 750);
+    return () => window.clearInterval(timer);
+  }, [sending, adminKey, authFetch]);
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -175,7 +209,7 @@ export default function AdminPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(newFriend)
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
     if (!res.ok) return setMsg(data.error || "Could not add friend.");
     setNewFriend({ name: "", email: "", phone: "" });
     setMsg(`Added ${data.name}!`);
@@ -188,10 +222,10 @@ export default function AdminPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status })
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
     if (!res.ok) return setMsg(data.error || "Failed to update.");
     setMsg(
-      status === "Paid"
+      status === "PAID"
         ? `Marked ${att.name} as PAID — PDF receipt generated (${data.receipt?.receiptNo})!`
         : `Updated ${att.name} to ${status}.`
     );
@@ -212,7 +246,7 @@ export default function AdminPage() {
       if (!ct.includes("application/json")) {
         return setMsg("Backend route not loaded yet — please restart your backend server (Ctrl+C then npm start in web/backend).");
       }
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) return setMsg(data.error || "Could not preview invitation.");
       setEmailPreviewHtml(data.html);
     } catch (err) {
@@ -251,6 +285,56 @@ export default function AdminPage() {
     a.download = `RC21-${String(att.serial).padStart(3, "0")}-${att.name}.pdf`;
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  const handleResendReceipt = async (att: AdminAttendee) => {
+    setSending(true);
+    try {
+      const res = await authFetch(`/api/admin/receipts/${att.id}/resend`, { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) return setMsg(data.error || "Could not resend receipt.");
+      setMsg(`Payment receipt resend (${data.mode}) for ${att.name}.`);
+      loadAdmin();
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const handleImportExcel = async (file: File | null) => {
+    if (!file) return;
+    const fd = new FormData();
+    fd.append("file", file);
+    const res = await authFetch("/api/admin/attendees/import", { method: "POST", body: fd });
+    const data = await res.json();
+    if (!res.ok) return setMsg(data.error || "Excel import failed.");
+    setMsg(`Imported ${data.addedCount} friend(s) (${data.skippedCount} skipped).`);
+    loadAdmin();
+  };
+
+  const handleSendSingleInvite = async (att: AdminAttendee) => {
+    setSending(true);
+    try {
+      const res = await authFetch("/api/admin/emails/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          template: "invite",
+          attendeeIds: [att.id],
+          allowDuplicate: att.invitationStatus === "Sent"
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return setMsg(data.error || "Send failed.");
+      const failure = data.results?.find((result: { status: string }) => result.status === "failed");
+      setMsg(failure
+        ? `Invitation failed for ${att.name}: ${failure.error || "Check backend logs."}`
+        : `Invitation (${data.mode}) for ${att.name}: ${data.log.sentCount} sent, ${data.log.failedCount} failed.`);
+      loadAdmin();
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : "Invitation request failed.");
+    } finally {
+      setSending(false);
+    }
   };
 
   const handleExportExcel = async () => {
@@ -295,6 +379,18 @@ export default function AdminPage() {
     loadAdmin();
   };
 
+  const handleModerateMemory = async (id: string, approved: boolean) => {
+    const res = await authFetch(`/api/admin/memories/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ approved })
+    });
+    const data = await res.json();
+    if (!res.ok) return setMsg(data.error || "Could not moderate memory.");
+    setMsg(approved ? "Friendship Wall post approved." : "Friendship Wall post hidden.");
+    loadAdmin();
+  };
+
   const handleCreatePoll = async (e: React.FormEvent) => {
     e.preventDefault();
     const options = pollOptionsText.split(",").map((s) => s.trim()).filter(Boolean);
@@ -323,10 +419,42 @@ export default function AdminPage() {
           allowDuplicate
         })
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) return setMsg(data.error || "Send failed.");
-      setMsg(`Campaign done (${data.mode}): ${data.log.sentCount} sent, ${data.log.skippedCount || 0} skipped, ${data.log.failedCount} failed.`);
+      const failure = data.results?.find((result: { status: string }) => result.status === "failed");
+      setMsg(failure
+        ? `Campaign done (${data.mode}): ${data.log.sentCount} sent, ${data.log.failedCount} failed. First error: ${failure.error || "Check backend logs."}`
+        : `Campaign done (${data.mode}): ${data.log.sentCount} sent, ${data.log.skippedCount || 0} skipped, ${data.log.failedCount} failed.`);
       loadAdmin();
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : "Bulk send request failed.");
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const handleSendAllPending = async () => {
+    const pendingIds = attendees
+      .filter((a) => a.email && a.invitationStatus !== "Sent")
+      .map((a) => a.id);
+    if (!pendingIds.length) return setMsg("No pending invitations found.");
+    setSelectedIds(pendingIds);
+    setSending(true);
+    try {
+      const res = await authFetch("/api/admin/emails/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ template: "invite", attendeeIds: pendingIds, allowDuplicate: false })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return setMsg(data.error || "Bulk send failed.");
+      const failure = data.results?.find((result: { status: string }) => result.status === "failed");
+      setMsg(failure
+        ? `All pending invitations done (${data.mode}): ${data.log.sentCount} sent, ${data.log.failedCount} failed. First error: ${failure.error || "Check backend logs."}`
+        : `All pending invitations done (${data.mode}): ${data.log.sentCount} sent, ${data.log.failedCount} failed.`);
+      loadAdmin();
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : "Bulk send request failed.");
     } finally {
       setSending(false);
     }
@@ -375,6 +503,10 @@ export default function AdminPage() {
           <h1 className="font-editorial text-3xl sm:text-4xl font-bold">ReConnect-21 Admin</h1>
         </div>
         <div className="flex flex-wrap gap-2">
+          <input ref={excelInputRef} type="file" accept=".xlsx,.xls,.csv" hidden onChange={(e) => handleImportExcel(e.target.files?.[0] || null)} />
+          <button onClick={() => excelInputRef.current?.click()} className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold btn-outline-theme cursor-pointer">
+            <Upload className="h-3.5 w-3.5" /> Import Excel
+          </button>
           <button onClick={handleExportExcel} className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold btn-outline-theme cursor-pointer">
             <Download className="h-3.5 w-3.5" /> Export Excel (.xlsx)
           </button>
@@ -496,6 +628,27 @@ export default function AdminPage() {
           <input type="checkbox" checked={allowDuplicate} onChange={(e) => setAllowDuplicate(e.target.checked)} />
           Allow resending duplicate invitations
         </label>
+        <div className="flex flex-wrap gap-2">
+          <button
+            onClick={() => setSelectedIds(attendees.filter((a) => a.invitationStatus !== "Sent").map((a) => a.id))}
+            className="rounded-full px-4 py-2 text-xs font-bold btn-outline-theme cursor-pointer"
+          >
+            Select Unsent
+          </button>
+          <button
+            onClick={handleSendAllPending}
+            disabled={sending}
+            className="rounded-full px-4 py-2 text-xs font-bold btn-primary-theme cursor-pointer"
+          >
+            Send All Pending Invitations
+          </button>
+        </div>
+        {sending && (
+          <div className="rounded-xl px-4 py-3 text-xs border" style={{ background: "var(--bg-soft)", borderColor: "var(--border)" }}>
+            <strong>Bulk sending: {emailProgress.sent} sent · {emailProgress.failed} failed · {emailProgress.remaining} remaining</strong>
+            {emailProgress.current ? ` · ${emailProgress.current}` : ""}
+          </div>
+        )}
       </div>
 
       {/* Private Attendee Table */}
@@ -512,15 +665,18 @@ export default function AdminPage() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-sm min-w-[780px]">
+          <table className="w-full text-sm min-w-[980px]">
             <thead>
               <tr className="text-left text-xs uppercase border-b" style={{ color: "var(--text-muted)", borderColor: "var(--border)" }}>
                 <th className="py-2 px-2">Sel</th>
                 <th className="py-2 px-2">#</th>
                 <th className="py-2 px-2">Name</th>
                 <th className="py-2 px-2">Email</th>
+                <th className="py-2 px-2">Ticket ID</th>
                 <th className="py-2 px-2">Invite</th>
+                <th className="py-2 px-2">PDF</th>
                 <th className="py-2 px-2">Payment Status</th>
+                <th className="py-2 px-2">Last Sent</th>
                 <th className="py-2 px-2">Actions</th>
               </tr>
             </thead>
@@ -541,34 +697,49 @@ export default function AdminPage() {
                   <td className="py-2.5 px-2 font-bold">{a.serial}</td>
                   <td className="py-2.5 px-2 font-semibold">{a.name}</td>
                   <td className="py-2.5 px-2 text-xs" style={{ color: "var(--text-secondary)" }}>{a.email}</td>
-                  <td className="py-2.5 px-2 text-xs">{a.invitationStatus || "Not Sent"}</td>
+                  <td className="py-2.5 px-2 text-xs font-mono">{a.passCode || `RC21-${String(a.serial).padStart(4, "0")}`}</td>
+                  <td className="py-2.5 px-2 text-xs font-semibold">{a.invitationStatus || "Not Sent"}</td>
+                  <td className="py-2.5 px-2 text-xs">{a.pdfGenerated ? "Ready" : "On Demand"}</td>
                   <td className="py-2.5 px-2">
                     <select
                       value={a.status}
                       onChange={(e) => handleStatusChange(a, e.target.value as AdminAttendee["status"])}
                       className="rounded-full px-3 py-1 text-xs font-bold border outline-none cursor-pointer"
                       style={{
-                        background: a.status === "Paid" ? "var(--primary-soft)" : "var(--bg-soft)",
-                        color: a.status === "Paid" ? "var(--primary)" : "var(--text)",
+                        background: a.status === "PAID" ? "var(--primary-soft)" : "var(--bg-soft)",
+                        color: a.status === "PAID" ? "var(--primary)" : "var(--text)",
                         borderColor: "var(--border)"
                       }}
                     >
-                      <option value="Unpaid">Unpaid</option>
-                      <option value="Pending Verification">Pending Verification</option>
-                      <option value="Paid">Paid (Verified)</option>
+                      <option value="UNPAID">UNPAID</option>
+                      <option value="PAYMENT SUBMITTED">PAYMENT SUBMITTED</option>
+                      <option value="PENDING VERIFICATION">PENDING VERIFICATION</option>
+                      <option value="PAID">PAID (Verified)</option>
+                      <option value="REJECTED">REJECTED</option>
                     </select>
                   </td>
+                  <td className="py-2.5 px-2 text-[11px]" style={{ color: "var(--text-muted)" }}>
+                    {a.lastSentAt ? new Date(a.lastSentAt).toLocaleDateString() : "—"}
+                  </td>
                   <td className="py-2.5 px-2 flex flex-wrap items-center gap-1.5">
+                    <button onClick={() => handleSendSingleInvite(a)} disabled={sending} title="Send / Resend Invitation Email" className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold btn-primary-theme cursor-pointer">
+                      <Mail className="h-3 w-3" /> {a.invitationStatus === "Sent" ? "Resend" : "Send"}
+                    </button>
                     <button onClick={() => handlePreviewInvite(a)} title="Preview Invitation Email" className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold btn-outline-theme cursor-pointer">
                       <Eye className="h-3 w-3" /> Email
                     </button>
                     <button onClick={() => handleDownloadInvitePdf(a)} title="Download Personalized Invitation PDF" className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold btn-outline-theme cursor-pointer">
                       <FileText className="h-3 w-3" /> Invite PDF
                     </button>
-                    {a.status === "Paid" && (
-                      <button onClick={() => handleDownloadPdf(a)} title="Download Paid Receipt PDF" className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold btn-primary-theme cursor-pointer">
-                        <FileText className="h-3 w-3" /> Receipt
-                      </button>
+                    {a.status === "PAID" && (
+                      <>
+                        <button onClick={() => handleDownloadPdf(a)} title="Download Paid Receipt PDF" className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold btn-outline-theme cursor-pointer">
+                          <FileText className="h-3 w-3" /> Receipt
+                        </button>
+                        <button onClick={() => handleResendReceipt(a)} disabled={sending} title="Resend Payment Receipt Email" className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold btn-outline-theme cursor-pointer">
+                          <Mail className="h-3 w-3" /> Resend Receipt
+                        </button>
+                      </>
                     )}
                     <button onClick={() => handleDelete(a)} title="Delete" className="text-rose-500 cursor-pointer p-1">
                       <Trash2 className="h-4 w-4" />
@@ -578,8 +749,8 @@ export default function AdminPage() {
               ))}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-xs" style={{ color: "var(--text-muted)" }}>
-                    No friends added yet. Add your first friend above to start sending invitations!
+                  <td colSpan={10} className="py-8 text-center text-xs" style={{ color: "var(--text-muted)" }}>
+                    No friends added yet. Add your first friend above or import an Excel sheet!
                   </td>
                 </tr>
               )}
@@ -643,6 +814,40 @@ export default function AdminPage() {
         </form>
       </div>
 
+      <section className="theme-surface rounded-3xl p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-bold">Friendship Wall Moderation ({adminMemories.filter((memory) => memory.approved === false).length} pending)</h3>
+          <span className="text-xs" style={{ color: "var(--text-muted)" }}>Public submissions need approval before appearing.</span>
+        </div>
+        {adminMemories.length === 0 ? (
+          <p className="text-sm" style={{ color: "var(--text-muted)" }}>No Friendship Wall submissions yet.</p>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {adminMemories.map((memory) => (
+              <article key={memory.id} className="rounded-2xl p-4 border space-y-3" style={{ background: "var(--bg-soft)", borderColor: "var(--border)" }}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="font-bold text-sm">{memory.author}</div>
+                    <div className="text-xs text-primary-theme">{memory.tag} · {memory.time}</div>
+                  </div>
+                  <span className="text-[11px] font-semibold shrink-0" style={{ color: memory.approved === false ? "var(--accent-orange)" : "var(--primary)" }}>
+                    {memory.approved === false ? "Pending" : "Published"}
+                  </span>
+                </div>
+                <p className="text-sm whitespace-pre-wrap break-words" style={{ color: "var(--text-secondary)" }}>{memory.message}</p>
+                <button
+                  type="button"
+                  onClick={() => handleModerateMemory(memory.id, memory.approved === false)}
+                  className="rounded-full px-3 py-1.5 text-xs font-bold btn-outline-theme cursor-pointer"
+                >
+                  {memory.approved === false ? "Approve" : "Hide"}
+                </button>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
       {/* Email History */}
       {logs.length > 0 && (
         <div className="theme-surface rounded-3xl p-6 space-y-3">
@@ -651,8 +856,13 @@ export default function AdminPage() {
           </h3>
           {logs.slice(0, 8).map((l) => (
             <div key={l.id} className="rounded-xl px-4 py-2.5 border text-xs flex flex-wrap justify-between gap-2" style={{ background: "var(--bg-soft)", borderColor: "var(--border)" }}>
-              <span><strong>{l.template.toUpperCase()}</strong> — {l.subject}</span>
-              <span style={{ color: "var(--text-muted)" }}>{l.sentCount}/{l.total} sent • {l.mode}</span>
+              <span>
+                <strong>{String(l.template || l.emailType || "EMAIL").toUpperCase()}</strong>
+                {l.recipient ? ` — ${l.recipient}` : ` — ${l.subject || "Email delivery"}`}
+              </span>
+              <span style={{ color: "var(--text-muted)" }}>
+                {l.deliveryStatus || `${l.sentCount ?? 0}/${l.total ?? 0} sent`} • {l.mode || "Delivery log"}
+              </span>
             </div>
           ))}
         </div>

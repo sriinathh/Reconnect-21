@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Award, BarChart3, Heart, MessageSquarePlus, Music, Share2, Sparkles, Trophy } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import heroReunionImg from "../assets/hero-reunion.jpg";
 import { useReunion } from "../contexts/ReunionContext";
 import { Reveal } from "../components/MotionPrimitives";
@@ -35,11 +35,27 @@ const QUIZ_QUESTIONS = [
 ];
 
 export default function MemoriesPage() {
-  const { memories, media, addMemory, likeMemory, showToast } = useReunion();
+  const { memories, media, loading, addMemory, likeMemory, showToast } = useReunion();
+  const location = useLocation();
   const [form, setForm] = useState({ author: "", tag: "Friendship Wish", message: "" });
   const [submitting, setSubmitting] = useState(false);
 
   const [polls, setPolls] = useState<Poll[]>([]);
+  const [pollError, setPollError] = useState("");
+  const [votedPolls, setVotedPolls] = useState<Record<string, string>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem("rc21_voted_polls") || "{}");
+    } catch {
+      return {};
+    }
+  });
+  const [likedMemoryIds, setLikedMemoryIds] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem("rc21_liked_memories") || "[]");
+    } catch {
+      return [];
+    }
+  });
   const [quizIdx, setQuizIdx] = useState(0);
   const [quizScore, setQuizScore] = useState(0);
   const [quizDone, setQuizDone] = useState(false);
@@ -59,20 +75,42 @@ export default function MemoriesPage() {
         const ct = r.headers.get("content-type") || "";
         return ct.includes("application/json") ? r.json() : [];
       })
-      .then((d) => Array.isArray(d) && setPolls(d))
-      .catch(() => {});
+      .then((d) => {
+        if (Array.isArray(d)) setPolls(d);
+        else setPollError("Polls are unavailable right now.");
+      })
+      .catch(() => setPollError("Could not load polls. Please try again later."));
   }, []);
 
+  useEffect(() => {
+    const nomination = new URLSearchParams(location.search).get("nominate");
+    const allowedAwards = ["Best Storyteller", "Always Late", "Meme Legend", "Dance Floor Star", "Most Energetic", "Best Dressed", "Friendship Forever"];
+    if (!nomination || !allowedAwards.includes(nomination)) return;
+    setForm((current) => ({ ...current, tag: `Award Nomination: ${nomination}` }));
+    window.setTimeout(() => document.getElementById("friendship-wall-form")?.scrollIntoView({ behavior: "smooth", block: "center" }), 100);
+  }, [location.search]);
+
   const handleVote = async (pollId: string, optionId: string) => {
-    const res = await fetch(`/api/polls/${pollId}/vote`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ optionId, voterToken })
-    });
-    const data = await res.json();
-    if (!res.ok) return showToast(data.error || "Could not record vote.");
-    setPolls((prev) => prev.map((p) => (p.id === pollId ? data : p)));
-    showToast("Vote recorded! Thanks for participating.");
+    if (votedPolls[pollId]) {
+      showToast("You have already voted in this poll on this browser.");
+      return;
+    }
+    try {
+      const res = await fetch(`/api/polls/${pollId}/vote`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ optionId, voterToken })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not record vote.");
+      const next = { ...votedPolls, [pollId]: optionId };
+      setVotedPolls(next);
+      localStorage.setItem("rc21_voted_polls", JSON.stringify(next));
+      setPolls((prev) => prev.map((p) => (p.id === pollId ? data : p)));
+      showToast("Vote recorded! Thanks for participating.");
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Could not record vote.");
+    }
   };
 
   const handleAnswer = (optIdx: number) => {
@@ -104,6 +142,26 @@ export default function MemoriesPage() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleLike = async (id: string) => {
+    if (likedMemoryIds.includes(id)) {
+      showToast("You have already liked this post on this browser.");
+      return;
+    }
+    try {
+      await likeMemory(id);
+      const next = [...likedMemoryIds, id];
+      setLikedMemoryIds(next);
+      localStorage.setItem("rc21_liked_memories", JSON.stringify(next));
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Could not like this post.");
+    }
+  };
+
+  const selectAward = (award: string) => {
+    setForm((current) => ({ ...current, tag: award }));
+    document.getElementById("friendship-wall-form")?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
   const approvedPhotos = media.filter((m) => m.type === "photo");
@@ -156,9 +214,11 @@ export default function MemoriesPage() {
             </div>
             {polls.map((poll) => {
               const totalVotes = poll.options.reduce((s, o) => s + Number(o.votes || 0), 0);
+              const alreadyVoted = Boolean(votedPolls[poll.id]);
               return (
                 <div key={poll.id} className="space-y-2.5">
                   <h3 className="font-bold text-base">{poll.question}</h3>
+                  {alreadyVoted && <p className="text-xs text-primary-theme">Your vote has been recorded.</p>}
                   {poll.options.map((opt) => {
                     const pct = totalVotes > 0 ? Math.round((opt.votes / totalVotes) * 100) : 0;
                     return (
@@ -166,7 +226,8 @@ export default function MemoriesPage() {
                         key={opt.id}
                         type="button"
                         onClick={() => handleVote(poll.id, opt.id)}
-                        className="w-full text-left rounded-xl p-3 border relative overflow-hidden cursor-pointer transition-transform hover:scale-[1.01]"
+                        disabled={alreadyVoted}
+                        className="w-full text-left rounded-xl p-3 border relative overflow-hidden cursor-pointer transition-transform hover:scale-[1.01] disabled:cursor-default disabled:hover:scale-100"
                         style={{ background: "var(--bg-soft)", borderColor: "var(--border)" }}
                       >
                         <div className="absolute inset-y-0 left-0 opacity-20 transition-all" style={{ width: `${pct}%`, background: "var(--primary)" }} />
@@ -180,6 +241,8 @@ export default function MemoriesPage() {
                 </div>
               );
             })}
+            {pollError && <p role="status" className="text-sm text-rose-600">{pollError}</p>}
+            {!polls.length && !pollError && <p className="text-sm" style={{ color: "var(--text-muted)" }}>No active polls yet. Check back soon.</p>}
           </div>
         </Reveal>
       </div>
@@ -228,7 +291,7 @@ export default function MemoriesPage() {
                 <button
                   key={award}
                   type="button"
-                  onClick={() => showToast(`Nominated ${award} — share your pick on the Friendship Wall!`)}
+                  onClick={() => selectAward(`Award Nomination: ${award}`)}
                   className="rounded-xl p-3 border flex items-center gap-2 text-xs font-semibold cursor-pointer hover:scale-[1.02] transition-transform text-left"
                   style={{ background: "var(--bg-soft)", borderColor: "var(--border)", color: "var(--text)" }}
                 >
@@ -243,7 +306,7 @@ export default function MemoriesPage() {
 
       {/* Friendship Wall Submission */}
       <Reveal>
-        <form onSubmit={handleSubmit} className="theme-surface rounded-3xl p-6 sm:p-7 space-y-4 max-w-2xl mx-auto">
+        <form id="friendship-wall-form" onSubmit={handleSubmit} className="theme-surface rounded-3xl p-6 sm:p-7 space-y-4 max-w-2xl mx-auto">
           <div className="flex items-center gap-2 font-bold text-base">
             <MessageSquarePlus className="h-5 w-5 text-primary-theme" />
             <span>Digital Friendship Wall &amp; Guestbook</span>
@@ -256,15 +319,22 @@ export default function MemoriesPage() {
               <option>Funny Moment</option>
               <option>Song Request</option>
               <option>Thank You Note</option>
+              {form.tag.startsWith("Award Nomination:") && <option>{form.tag}</option>}
             </select>
           </div>
           <textarea required rows={3} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} placeholder="Share a wish, school memory, or song request..." className="w-full rounded-xl px-4 py-3 text-sm border outline-none" style={{ background: "var(--bg-soft)", borderColor: "var(--border)", color: "var(--text)" }} />
+          {form.tag.startsWith("Award Nomination:") && <p className="text-xs" style={{ color: "var(--text-muted)" }}>Include the classmate&apos;s name and why you are nominating them. Submissions are reviewed before publication.</p>}
           <button type="submit" disabled={submitting} className="rounded-full px-6 py-2.5 text-sm font-semibold btn-primary-theme cursor-pointer">
             {submitting ? "Posting..." : "Post to Friendship Wall"}
           </button>
         </form>
       </Reveal>
 
+      {loading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" aria-label="Loading Friendship Wall posts">
+          {[0, 1, 2].map((item) => <div key={item} className="theme-surface rounded-3xl p-6 h-44 animate-pulse" />)}
+        </div>
+      ) : memories.length ? (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {memories.map((m) => (
           <div key={m.id} className="theme-surface rounded-3xl p-6 flex flex-col justify-between gap-4">
@@ -277,13 +347,20 @@ export default function MemoriesPage() {
             </div>
             <div className="flex items-center justify-between text-xs pt-3 border-t" style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}>
               <span>{m.time}</span>
-              <button type="button" onClick={() => likeMemory(m.id)} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 border font-semibold cursor-pointer" style={{ background: "var(--bg-soft)", borderColor: "var(--border)", color: "var(--text)" }}>
-                <Heart className="h-3.5 w-3.5 text-rose-500" /> {m.likes}
+              <button type="button" onClick={() => handleLike(m.id)} disabled={likedMemoryIds.includes(m.id)} aria-label={`Like memory by ${m.author}`} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 border font-semibold cursor-pointer disabled:cursor-default" style={{ background: "var(--bg-soft)", borderColor: "var(--border)", color: "var(--text)" }}>
+                <Heart className={`h-3.5 w-3.5 ${likedMemoryIds.includes(m.id) ? "fill-rose-500 text-rose-500" : "text-rose-500"}`} /> {m.likes}
               </button>
             </div>
           </div>
         ))}
       </div>
+      ) : (
+        <div className="theme-surface rounded-3xl p-8 text-center">
+          <Heart className="h-9 w-9 mx-auto text-primary-theme" />
+          <h2 className="font-bold mt-3">The Friendship Wall is waiting for its first post</h2>
+          <p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>Share a note above. Posts appear here after organizer approval.</p>
+        </div>
+      )}
     </div>
   );
 }

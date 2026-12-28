@@ -4,7 +4,8 @@ import type {
   EmailStatus,
   MediaItem,
   MemoryPost,
-  ReunionSettings
+  ReunionSettings,
+  TimelineItem
 } from "../types/reunion";
 
 const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
@@ -25,6 +26,7 @@ async function req<T>(url: string, options: RequestInit = {}): Promise<T> {
 export const api = {
   health: () => req<{ ok: boolean; smtpConfigured: boolean }>("/api/health"),
   getSettings: () => req<ReunionSettings>("/api/settings"),
+  getSchedule: () => req<TimelineItem[]>("/api/schedule"),
   updateSettings: (body: Partial<ReunionSettings>) =>
     req<ReunionSettings>("/api/settings", {
       method: "PUT",
@@ -33,6 +35,12 @@ export const api = {
     }),
 
   getMedia: () => req<MediaItem[]>("/api/media"),
+  likeMedia: (id: string, reactionToken: string) =>
+    req<MediaItem>(`/api/media/${id}/like`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reactionToken })
+    }),
   uploadMedia: (formData: FormData) =>
     req<{ added: MediaItem[]; total: number }>("/api/media/upload", {
       method: "POST",
@@ -61,7 +69,12 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body)
     }),
-  likeMemory: (id: string) => req<MemoryPost>(`/api/memories/${id}/like`, { method: "POST" }),
+  likeMemory: (id: string, reactionToken: string) =>
+    req<MemoryPost>(`/api/memories/${id}/like`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reactionToken })
+    }),
 
   getEmailStatus: () => req<EmailStatus>("/api/emails/status"),
   getEmailLogs: () => req<EmailLog[]>("/api/emails/logs"),

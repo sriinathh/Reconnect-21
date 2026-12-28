@@ -186,7 +186,16 @@ function readDB() {
       whatsappUrl: "https://wa.me/919705149936"
     };
     db.media = (db.media || []).map((m) => ({ ...m, approved: m.approved !== false }));
-    db.attendees = db.attendees || [];
+    db.attendees = (db.attendees || []).map((attendee) => {
+      const legacyStatus = attendee.status || attendee.paymentStatus;
+      return {
+        ...attendee,
+        status: normalizePaymentStatus(legacyStatus),
+        paymentStatus: normalizePaymentStatus(legacyStatus),
+        rsvpStatus: attendee.rsvpStatus || "INVITED",
+        invitationStatus: attendee.invitationStatus || "Not Sent"
+      };
+    });
     db.memories = db.memories || [];
     db.contacts = db.contacts || [];
     db.polls = db.polls || DEFAULT_POLLS;
@@ -206,6 +215,16 @@ function writeDB(db) {
 
 function isValidEmail(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || "").trim());
+}
+
+function normalizePaymentStatus(status) {
+  const normalized = String(status || "").trim().toUpperCase();
+  if (normalized === "PAID") return "PAID";
+  if (normalized === "UNPAID") return "UNPAID";
+  if (normalized === "PAYMENT SUBMITTED") return "PAYMENT SUBMITTED";
+  if (normalized === "PENDING VERIFICATION" || normalized === "PENDING") return "PENDING VERIFICATION";
+  if (normalized === "REJECTED") return "REJECTED";
+  return "UNPAID";
 }
 
 function isCloudinaryConfigured() {
@@ -230,6 +249,10 @@ function requireAdmin(req, res, next) {
     return res.status(401).json({ error: "Unauthorized. Please enter the valid admin passcode." });
   }
   next();
+}
+
+function asyncRoute(handler) {
+  return (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 }
 
 /* ---------- Multer Storage ---------- */
@@ -268,8 +291,8 @@ const uploadQr = multer({
 /* ---------- PDF Receipt Generator ---------- */
 function generateReceiptPDF(attendee, settings) {
   return new Promise((resolve, reject) => {
-    const receiptNo = `RC21-${String(attendee.serial).padStart(3, "0")}`;
-    const filename = `${receiptNo}-${attendee.id}.pdf`;
+    const receiptNo = `RC21-RCP-${String(attendee.serial).padStart(4, "0")}`;
+    const filename = `ReConnect-21_Payment_Receipt_${attendee.passCode || `RC21-${String(attendee.serial).padStart(4, "0")}`}.pdf`;
     const filePath = path.join(RECEIPTS_DIR, filename);
 
     const doc = new PDFDocument({ size: "A4", margin: 50 });
@@ -317,6 +340,36 @@ function generateReceiptPDF(attendee, settings) {
     stream.on("finish", () => resolve({ receiptNo, filename, filePath }));
     stream.on("error", reject);
   });
+}
+
+async function sendPaymentReceiptEmail(attendee, settings, receipt) {
+  if (!isSmtpConfigured()) return { status: "simulated", mode: "preview" };
+  const transporter = nodemailer.createTransport({
+    host: process.env.SMTP_HOST,
+    port: Number(process.env.SMTP_PORT || 465),
+    secure: String(process.env.SMTP_SECURE || "true") === "true",
+    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
+  });
+  const from = process.env.MAIL_FROM || process.env.SMTP_USER;
+  const subject = "Payment Confirmed! Your ReConnect-21 Contribution Receipt";
+  const html = `<div style="font-family:Segoe UI,Arial,sans-serif;max-width:600px;margin:0 auto;color:#17251C;">
+    <div style="background:#064E36;color:#fff;padding:24px;text-align:center;"><strong style="font-size:24px;">ReConnect-21</strong></div>
+    <div style="padding:28px;border:1px solid #D5E8DA;">
+      <h2 style="color:#064E36;">Dear ${attendee.name},</h2>
+      <p>We are happy to confirm that your contribution for ReConnect-21 has been verified successfully.</p>
+      <p><strong>Attendee ID:</strong> ${attendee.passCode}<br/><strong>Amount:</strong> ₹${Number(attendee.contribution || settings.contributionPerPerson).toLocaleString("en-IN")}<br/><strong>Payment Reference:</strong> ${attendee.utr || "Verified by organizer"}</p>
+      <p>Thank you for being part of our reunion! Your personalized payment receipt is attached. Keep it for your records.</p>
+    </div>
+  </div>`;
+  await transporter.sendMail({
+    from,
+    to: attendee.email,
+    subject,
+    text: `Dear ${attendee.name},\n\nWe are happy to confirm that your contribution for ReConnect-21 has been verified successfully.\nAttendee ID: ${attendee.passCode}\nAmount: ₹${Number(attendee.contribution || settings.contributionPerPerson).toLocaleString("en-IN")}\n\nThank you for being part of our reunion!`,
+    html,
+    attachments: [{ filename: receipt.filename, path: receipt.filePath }]
+  });
+  return { status: "sent", mode: "smtp" };
 }
 
 /* ---------- Email Builder ---------- */
@@ -399,7 +452,7 @@ app.get("/api/attendees", (_req, res) => {
         serial: a.serial,
         name: a.name,
         contribution: 0,
-        status: a.status === "Paid" ? "Paid" : "Pending",
+        status: normalizePaymentStatus(a.status) === "PAID" ? "Paid" : "Pending",
         email: "",
         phone: "",
         dateReceived: ""
@@ -412,8 +465,11 @@ app.post("/api/attendees", (req, res) => {
   if (!name || !String(name).trim()) return res.status(400).json({ error: "Name is required." });
   if (!isValidEmail(email)) return res.status(400).json({ error: "Valid email is required." });
   const db = readDB();
+  if (db.attendees.some((a) => String(a.email || "").toLowerCase() === String(email).trim().toLowerCase())) {
+    return res.status(409).json({ error: "This email address is already registered." });
+  }
   const nextSerial = db.attendees.length ? Math.max(...db.attendees.map((a) => Number(a.serial || 0))) + 1 : 1;
-  const passCode = `RC21-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+  const passCode = `RC21-${String(nextSerial).padStart(4, "0")}`;
   const record = {
     id: `att-${Date.now()}`,
     serial: nextSerial,
@@ -422,7 +478,9 @@ app.post("/api/attendees", (req, res) => {
     email: String(email).trim().toLowerCase(),
     phone: String(phone || "").trim(),
     contribution: Number(db.settings.contributionPerPerson || 1500),
-    status: "Pending Verification",
+    status: "PENDING VERIFICATION",
+    paymentStatus: "PENDING VERIFICATION",
+    rsvpStatus: "INVITED",
     invitationStatus: "Registered",
     dateReceived: "",
     utr: "",
@@ -436,7 +494,28 @@ app.post("/api/attendees", (req, res) => {
 
 // Public approved media only
 app.get("/api/media", (_req, res) => {
-  res.json(readDB().media.filter((m) => m.approved !== false));
+  const media = readDB().media
+    .filter((m) => m.approved !== false)
+    .map(({ likedBy, ...item }) => ({ ...item, likes: Number(item.likes || 0) }));
+  res.json(media);
+});
+
+app.post("/api/media/:id/like", (req, res) => {
+  const db = readDB();
+  const item = db.media.find((media) => media.id === req.params.id && media.approved !== false);
+  if (!item) return res.status(404).json({ error: "Media not found." });
+  const reactionToken = String(req.body?.reactionToken || "");
+  if (reactionToken.length < 16 || reactionToken.length > 128) {
+    return res.status(400).json({ error: "A valid reaction token is required." });
+  }
+  item.likedBy = Array.isArray(item.likedBy) ? item.likedBy : [];
+  if (!item.likedBy.includes(reactionToken)) {
+    item.likedBy.push(reactionToken);
+    item.likes = Number(item.likes || 0) + 1;
+    writeDB(db);
+  }
+  const { likedBy, ...publicItem } = item;
+  res.json({ ...publicItem, likes: Number(item.likes || 0) });
 });
 
 // Public memory submission (moderated — pending approval!)
@@ -446,6 +525,9 @@ app.post("/api/gallery/submit", uploadMedia.array("files", 10), (req, res) => {
   const caption = String(req.body.caption || "").trim();
   const category = String(req.body.category || "ReConnect-21").trim();
   const externalUrl = String(req.body.externalUrl || "").trim();
+  if (!contributor || !caption || contributor.length > 80 || caption.length > 200 || category.length > 80) {
+    return res.status(400).json({ error: "Contributor, caption, or category is invalid or too long." });
+  }
 
   const items = [];
   if (req.files && req.files.length) {
@@ -465,7 +547,7 @@ app.post("/api/gallery/submit", uploadMedia.array("files", 10), (req, res) => {
         approved: false // Requires organizer approval!
       });
     });
-  } else if (externalUrl && /^https?:\/\//i.test(externalUrl)) {
+  } else if (externalUrl && /^https:\/\//i.test(externalUrl)) {
     items.push({
       id: `med-${Date.now()}-${Math.round(Math.random() * 1e5)}`,
       type: externalUrl.match(/\.(mp4|webm|mov)$/i) ? "video" : "photo",
@@ -487,7 +569,7 @@ app.post("/api/gallery/submit", uploadMedia.array("files", 10), (req, res) => {
 });
 
 // Direct admin/quick upload
-app.post("/api/media/upload", uploadMedia.array("files", 20), (req, res) => {
+app.post("/api/media/upload", requireAdmin, uploadMedia.array("files", 20), (req, res) => {
   if (!req.files || !req.files.length) return res.status(400).json({ error: "No files uploaded." });
   const db = readDB();
   const category = req.body.category || "ReConnect-21";
@@ -513,7 +595,7 @@ app.post("/api/media/upload", uploadMedia.array("files", 20), (req, res) => {
   res.status(201).json({ added, total: db.media.length });
 });
 
-app.delete("/api/media/:id", (req, res) => {
+app.delete("/api/media/:id", requireAdmin, (req, res) => {
   const db = readDB();
   const idx = db.media.findIndex((m) => m.id === req.params.id);
   if (idx === -1) return res.status(404).json({ error: "Media not found." });
@@ -527,52 +609,114 @@ app.delete("/api/media/:id", (req, res) => {
 });
 
 // Memories / Friendship Wall
-app.get("/api/memories", (_req, res) => res.json(readDB().memories));
+app.get("/api/memories", (_req, res) => {
+  const memories = readDB().memories
+    .filter((item) => item.approved !== false)
+    .map(({ likedBy, ...item }) => item);
+  res.json(memories);
+});
 app.post("/api/memories", (req, res) => {
   const db = readDB();
+  const author = String(req.body.author || "").trim();
+  const tag = String(req.body.tag || "Friendship Wish").trim();
   const msg = String(req.body.message || "").trim();
-  if (!msg) return res.status(400).json({ error: "Message is required." });
+  if (!author || !msg) return res.status(400).json({ error: "Name and message are required." });
+  if (author.length > 80 || tag.length > 60 || msg.length > 1000) {
+    return res.status(400).json({ error: "Name, category, or message exceeds the allowed length." });
+  }
   const item = {
     id: `mem-${Date.now()}`,
-    author: String(req.body.author || "Classmate").trim(),
-    tag: String(req.body.tag || "Friendship Wish").trim(),
+    author,
+    tag,
     message: msg,
     time: new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short" }),
-    likes: 1,
-    approved: true
+    likes: 0,
+    likedBy: [],
+    approved: false
   };
   db.memories.unshift(item);
   writeDB(db);
-  res.status(201).json(item);
+  const { likedBy, ...publicItem } = item;
+  res.status(201).json({ ...publicItem, pendingApproval: true });
 });
 app.post("/api/memories/:id/like", (req, res) => {
   const db = readDB();
   const item = db.memories.find((m) => m.id === req.params.id);
-  if (!item) return res.status(404).json({ error: "Memory not found." });
+  if (!item || item.approved === false) return res.status(404).json({ error: "Memory not found." });
+  const reactionToken = String(req.body?.reactionToken || "");
+  if (reactionToken.length < 16 || reactionToken.length > 128) {
+    return res.status(400).json({ error: "A valid reaction token is required." });
+  }
+  item.likedBy = Array.isArray(item.likedBy) ? item.likedBy : [];
+  if (item.likedBy.includes(reactionToken)) {
+    const { likedBy, ...publicItem } = item;
+    return res.json(publicItem);
+  }
+  item.likedBy.push(reactionToken);
   item.likes = Number(item.likes || 0) + 1;
   writeDB(db);
-  res.json(item);
+  const { likedBy, ...publicItem } = item;
+  res.json(publicItem);
 });
 
 // Contact Form
-app.post("/api/contact", (req, res) => {
+app.post("/api/contact", asyncRoute(async (req, res) => {
   const { name, email, subject, message } = req.body || {};
   if (!name || !isValidEmail(email) || !message) {
     return res.status(400).json({ error: "Name, valid email, and message are required." });
   }
+  const cleanName = String(name).trim();
+  const cleanEmail = String(email).trim().toLowerCase();
+  const cleanSubject = String(subject || "General Inquiry").trim();
+  const cleanMessage = String(message).trim();
+  if (!cleanName || !cleanMessage || cleanName.length > 120 || cleanSubject.length > 200 || cleanMessage.length > 5000) {
+    return res.status(400).json({ error: "Name, subject, or message is invalid or too long." });
+  }
   const db = readDB();
   const entry = {
     id: `cnt-${Date.now()}`,
-    name: String(name).trim(),
-    email: String(email).trim(),
-    subject: String(subject || "General Inquiry").trim(),
-    message: String(message).trim(),
-    createdAt: new Date().toISOString()
+    name: cleanName,
+    email: cleanEmail,
+    subject: cleanSubject,
+    message: cleanMessage,
+    createdAt: new Date().toISOString(),
+    emailStatus: isSmtpConfigured() ? "failed" : "not_configured"
   };
   db.contacts.unshift(entry);
   writeDB(db);
-  res.status(201).json({ ok: true, id: entry.id });
-});
+  let emailDelivered = false;
+  if (isSmtpConfigured()) {
+    try {
+      const transporter = nodemailer.createTransport({
+        host: process.env.SMTP_HOST,
+        port: Number(process.env.SMTP_PORT || 465),
+        secure: String(process.env.SMTP_SECURE || "true") === "true",
+        auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
+      });
+      await transporter.sendMail({
+        from: process.env.MAIL_FROM || process.env.SMTP_USER,
+        to: db.settings.organizerEmail || "reconnect2021@gmail.com",
+        replyTo: cleanEmail,
+        subject: `ReConnect-21 contact: ${cleanSubject}`,
+        text: `From: ${cleanName} <${cleanEmail}>\n\n${cleanMessage}`
+      });
+      entry.emailStatus = "sent";
+      emailDelivered = true;
+    } catch (error) {
+      console.error("Contact notification email failed:", error.message);
+    }
+    db.contacts[0] = entry;
+    writeDB(db);
+  }
+  res.status(201).json({
+    ok: true,
+    id: entry.id,
+    emailDelivered,
+    message: emailDelivered
+      ? "Message saved and email notification delivered."
+      : "Message saved for the organizer, but email notification is not configured or could not be delivered."
+  });
+}));
 
 // Polls (with duplicate voter protection)
 app.get("/api/polls", (_req, res) => {
@@ -581,7 +725,9 @@ app.get("/api/polls", (_req, res) => {
 });
 app.post("/api/polls/:id/vote", (req, res) => {
   const { optionId, voterToken } = req.body || {};
-  if (!optionId || !voterToken) return res.status(400).json({ error: "Option and voter token required." });
+  if (!optionId || typeof voterToken !== "string" || voterToken.length < 16 || voterToken.length > 128) {
+    return res.status(400).json({ error: "Option and valid voter token required." });
+  }
   const db = readDB();
   const poll = db.polls.find((p) => p.id === req.params.id);
   if (!poll) return res.status(404).json({ error: "Poll not found." });
@@ -604,11 +750,12 @@ app.get("/api/passes/:code", (req, res) => {
   const db = readDB();
   const att = db.attendees.find((a) => (a.passCode || "").toUpperCase() === code);
   if (!att) return res.status(404).json({ error: "Pass ID not found." });
+  const paid = normalizePaymentStatus(att.status) === "PAID";
   res.json({
-    valid: att.status === "Paid",
+    valid: paid,
     passCode: att.passCode,
     name: att.name,
-    status: att.status === "Paid" ? "Confirmed" : "Pending Organizer Verification",
+    status: paid ? "Confirmed" : "Pending Organizer Verification",
     eventName: db.settings.eventName,
     eventDate: db.settings.eventDateDisplay,
     venue: `${db.settings.farmhouseName}, ${db.settings.farmhouseAddress}`
@@ -621,7 +768,7 @@ app.get("/api/passes/:code", (req, res) => {
 app.get("/api/admin/overview", requireAdmin, (_req, res) => {
   const db = readDB();
   const listed = db.attendees.filter((a) => a.name && a.name.trim());
-  const paid = listed.filter((a) => a.status === "Paid");
+  const paid = listed.filter((a) => normalizePaymentStatus(a.status) === "PAID");
   const expectedFriends = Math.max(Number(db.settings.expectedAttendees || 28), listed.length);
   const perPerson = Number(db.settings.contributionPerPerson || 1500);
   const expectedCollection = expectedFriends * perPerson;
@@ -681,6 +828,20 @@ app.put("/api/admin/media/:id", requireAdmin, (req, res) => {
   res.json(item);
 });
 
+app.get("/api/admin/memories", requireAdmin, (_req, res) => res.json(readDB().memories));
+app.put("/api/admin/memories/:id", requireAdmin, (req, res) => {
+  const db = readDB();
+  const item = db.memories.find((memory) => memory.id === req.params.id);
+  if (!item) return res.status(404).json({ error: "Memory not found." });
+  if (typeof req.body.approved !== "boolean") {
+    return res.status(400).json({ error: "A moderation decision is required." });
+  }
+  item.approved = req.body.approved;
+  writeDB(db);
+  const { likedBy, ...safeItem } = item;
+  res.json(safeItem);
+});
+
 app.get("/api/admin/contacts", requireAdmin, (_req, res) => res.json(readDB().contacts));
 
 app.put("/api/admin/schedule", requireAdmin, (req, res) => {
@@ -730,19 +891,26 @@ app.get("/api/admin/attendees", requireAdmin, (_req, res) => res.json(readDB().a
 app.post("/api/admin/attendees", requireAdmin, (req, res) => {
   const { name, email, phone, contribution, status, notes } = req.body || {};
   if (!name || !String(name).trim()) return res.status(400).json({ error: "Friend name required." });
+  if (!email || !isValidEmail(email)) return res.status(400).json({ error: "A valid Gmail address is required." });
   const db = readDB();
+  const normalizedEmail = String(email).trim().toLowerCase();
+  if (db.attendees.some((a) => String(a.email || "").toLowerCase() === normalizedEmail)) {
+    return res.status(409).json({ error: "This email address is already registered." });
+  }
   const nextSerial = db.attendees.length ? Math.max(...db.attendees.map((a) => Number(a.serial || 0))) + 1 : 1;
   const record = {
     id: `att-${Date.now()}`,
     serial: nextSerial,
-    passCode: `RC21-${crypto.randomBytes(3).toString("hex").toUpperCase()}`,
+    passCode: `RC21-${String(nextSerial).padStart(4, "0")}`,
     name: String(name).trim(),
-    email: String(email || "").trim().toLowerCase(),
+    email: normalizedEmail,
     phone: String(phone || "").trim(),
     contribution: Number(contribution ?? db.settings.contributionPerPerson ?? 1500),
-    status: ["Paid", "Pending Verification", "Unpaid"].includes(status) ? status : "Unpaid",
+    status: normalizePaymentStatus(status),
+    paymentStatus: normalizePaymentStatus(status),
+    rsvpStatus: "INVITED",
     invitationStatus: "Not Sent",
-    dateReceived: status === "Paid" ? new Date().toISOString().slice(0, 10) : "",
+    dateReceived: normalizePaymentStatus(status) === "PAID" ? new Date().toISOString().slice(0, 10) : "",
     utr: "",
     notes: String(notes || "").trim(),
     createdAt: new Date().toISOString()
@@ -756,17 +924,71 @@ app.put("/api/admin/attendees/:id", requireAdmin, async (req, res) => {
   const db = readDB();
   const idx = db.attendees.findIndex((a) => a.id === req.params.id);
   if (idx === -1) return res.status(404).json({ error: "Attendee not found." });
-  db.attendees[idx] = { ...db.attendees[idx], ...req.body };
+  const previousStatus = normalizePaymentStatus(db.attendees[idx].status);
+  const updates = { ...req.body };
+  if (updates.status !== undefined) {
+    updates.status = normalizePaymentStatus(updates.status);
+    updates.paymentStatus = updates.status;
+  }
+  if (updates.email !== undefined) {
+    updates.email = String(updates.email).trim().toLowerCase();
+    if (!isValidEmail(updates.email)) return res.status(400).json({ error: "A valid Gmail address is required." });
+    if (db.attendees.some((a, i) => i !== idx && String(a.email || "").toLowerCase() === updates.email)) {
+      return res.status(409).json({ error: "This email address is already registered." });
+    }
+  }
+  db.attendees[idx] = { ...db.attendees[idx], ...updates };
   const att = db.attendees[idx];
-  if (!att.passCode) att.passCode = `RC21-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+  if (!att.passCode) att.passCode = `RC21-${String(att.serial).padStart(4, "0")}`;
+  ensurePassToken(att);
 
   let generatedReceipt = null;
-  if (att.status === "Paid") {
+  if (normalizePaymentStatus(att.status) === "PAID") {
     if (!att.dateReceived) att.dateReceived = new Date().toISOString().slice(0, 10);
     generatedReceipt = await generateReceiptPDF(att, db.settings);
     att.receiptFile = generatedReceipt.filename;
-    if (!db.receipts.some((r) => r.attendeeId === att.id)) {
-      db.receipts.push({ receiptNo: generatedReceipt.receiptNo, attendeeId: att.id, name: att.name, filename: generatedReceipt.filename, createdAt: new Date().toISOString() });
+    let receiptRecord = db.receipts.find((r) => r.attendeeId === att.id);
+    if (!receiptRecord) {
+      receiptRecord = {
+        receiptId: `receipt-${Date.now()}`,
+        receiptNo: generatedReceipt.receiptNo,
+        attendeeId: att.id,
+        paymentId: `payment-${Date.now()}`,
+        name: att.name,
+        filename: generatedReceipt.filename,
+        emailStatus: "Not Sent",
+        generatedAt: new Date().toISOString()
+      };
+      db.receipts.push(receiptRecord);
+    }
+    if (previousStatus !== "PAID") {
+      try {
+        const result = await sendPaymentReceiptEmail(att, db.settings, generatedReceipt);
+        receiptRecord.emailStatus = result.status;
+        db.emailLogs.unshift({
+          id: `mail-${Date.now()}`,
+          recipient: att.email,
+          attendeeId: att.id,
+          emailType: "payment_receipt",
+          subject: "Payment Confirmed! Your ReConnect-21 Contribution Receipt",
+          deliveryStatus: result.status,
+          sentAt: new Date().toISOString(),
+          mode: result.mode,
+          errorMessage: ""
+        });
+      } catch (err) {
+        receiptRecord.emailStatus = "Failed";
+        db.emailLogs.unshift({
+          id: `mail-${Date.now()}`,
+          recipient: att.email,
+          attendeeId: att.id,
+          emailType: "payment_receipt",
+          subject: "Payment Confirmed! Your ReConnect-21 Contribution Receipt",
+          deliveryStatus: "failed",
+          sentAt: new Date().toISOString(),
+          errorMessage: err.message
+        });
+      }
     }
   }
   writeDB(db);
@@ -783,9 +1005,93 @@ app.delete("/api/admin/attendees/:id", requireAdmin, (req, res) => {
 app.get("/api/admin/receipts/:attendeeId", requireAdmin, async (req, res) => {
   const db = readDB();
   const att = db.attendees.find((a) => a.id === req.params.attendeeId);
-  if (!att || att.status !== "Paid") return res.status(400).json({ error: "Only verified Paid attendees have receipts." });
+  if (!att || normalizePaymentStatus(att.status) !== "PAID") return res.status(400).json({ error: "Only verified Paid attendees have receipts." });
   const r = await generateReceiptPDF(att, db.settings);
-  res.download(r.filePath, `${r.receiptNo}-${att.name.replace(/[^a-zA-Z0-9]/g, "_")}.pdf`);
+  res.download(r.filePath, r.filename);
+});
+
+app.post("/api/admin/receipts/:attendeeId/resend", requireAdmin, async (req, res) => {
+  const db = readDB();
+  const att = db.attendees.find((a) => a.id === req.params.attendeeId);
+  if (!att || normalizePaymentStatus(att.status) !== "PAID") {
+    return res.status(400).json({ error: "Only verified Paid attendees have receipts." });
+  }
+  if (!isValidEmail(att.email)) return res.status(400).json({ error: "Attendee has no valid email address." });
+  try {
+    const receipt = await generateReceiptPDF(att, db.settings);
+    const result = await sendPaymentReceiptEmail(att, db.settings, receipt);
+    const record = db.receipts.find((r) => r.attendeeId === att.id);
+    if (record) record.emailStatus = result.status;
+    db.emailLogs.unshift({
+      id: `mail-${Date.now()}`,
+      recipient: att.email,
+      attendeeId: att.id,
+      emailType: "payment_receipt",
+      subject: "Payment Confirmed! Your ReConnect-21 Contribution Receipt",
+      deliveryStatus: result.status,
+      sentAt: new Date().toISOString(),
+      mode: result.mode,
+      errorMessage: ""
+    });
+    writeDB(db);
+    res.json({ ok: true, mode: result.mode, receipt: receipt.filename });
+  } catch (err) {
+    db.emailLogs.unshift({
+      id: `mail-${Date.now()}`,
+      recipient: att.email,
+      attendeeId: att.id,
+      emailType: "payment_receipt",
+      subject: "Payment Confirmed! Your ReConnect-21 Contribution Receipt",
+      deliveryStatus: "failed",
+      sentAt: new Date().toISOString(),
+      errorMessage: err.message
+    });
+    writeDB(db);
+    res.status(502).json({ error: err.message || "Could not resend receipt." });
+  }
+});
+
+// Excel bulk import (.xlsx / .csv)
+const uploadImport = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
+app.post("/api/admin/attendees/import", requireAdmin, uploadImport.single("file"), (req, res) => {
+  if (!req.file) return res.status(400).json({ error: "Upload an Excel (.xlsx) or CSV file." });
+  const wb = XLSX.read(req.file.buffer, { type: "buffer" });
+  const sheet = wb.Sheets[wb.SheetNames[0]];
+  const rows = XLSX.utils.sheet_to_json(sheet);
+  const db = readDB();
+  let nextSerial = db.attendees.length ? Math.max(...db.attendees.map((a) => Number(a.serial || 0))) + 1 : 1;
+  let addedCount = 0;
+  let skippedCount = 0;
+
+  for (const r of rows) {
+    const name = String(r["Friend Name"] || r["Name"] || r["name"] || "").trim();
+    const email = String(r["Email"] || r["Email Address"] || r["email"] || "").trim().toLowerCase();
+    const phone = String(r["Phone"] || r["Phone (optional)"] || r["phone"] || "").trim();
+    if (!name || !isValidEmail(email)) { skippedCount += 1; continue; }
+    if (db.attendees.some((a) => a.email && a.email.toLowerCase() === email)) { skippedCount += 1; continue; }
+
+    const rec = ensurePassToken({
+      id: `att-${Date.now()}-${addedCount}`,
+      serial: nextSerial++,
+      name,
+      email,
+      phone,
+      contribution: Number(db.settings.contributionPerPerson || 1500),
+      status: "Unpaid",
+      invitationStatus: "Not Sent",
+      pdfGenerated: false,
+      lastSentAt: "",
+      dateReceived: "",
+      utr: "",
+      notes: "",
+      createdAt: new Date().toISOString()
+    });
+    db.attendees.push(rec);
+    addedCount += 1;
+  }
+
+  writeDB(db);
+  res.json({ addedCount, skippedCount });
 });
 
 // Preview personalized HTML invitation email in Admin
@@ -802,13 +1108,20 @@ app.get("/api/admin/invitations/:attendeeId/preview", requireAdmin, async (req, 
   const qrAbs = db.settings.upiQrImage ? path.join(__dirname, db.settings.upiQrImage.replace(/^\//, "")) : "";
   const qrExists = qrAbs && fs.existsSync(qrAbs);
   const upiQrDataUri = qrExists ? `data:image/png;base64,${fs.readFileSync(qrAbs).toString("base64")}` : "";
+  const heroAbs = path.join(__dirname, "..", "frontend", "src", "assets", "hero-reunion.jpg");
+  const venueAbs = path.join(__dirname, "..", "frontend", "src", "assets", "venue-farmhouse.jpg");
+  const heroDataUri = fs.existsSync(heroAbs) ? `data:image/jpeg;base64,${fs.readFileSync(heroAbs).toString("base64")}` : "";
+  const venueDataUri = fs.existsSync(venueAbs) ? `data:image/jpeg;base64,${fs.readFileSync(venueAbs).toString("base64")}` : "";
 
   const html = buildInvitationEmailHTML({
     attendee: att,
     settings: db.settings,
-    hasHeroImg: false,
+    hasHeroImg: Boolean(heroDataUri),
+    hasVenueImg: Boolean(venueDataUri),
     hasTicketQr: true,
     hasUpiQr: Boolean(qrExists),
+    heroDataUri,
+    venueDataUri,
     ticketQrDataUri,
     upiQrDataUri
   });
@@ -851,7 +1164,18 @@ app.get("/api/admin/export", requireAdmin, (_req, res) => {
 
 app.get("/api/admin/emails/logs", requireAdmin, (_req, res) => res.json(readDB().emailLogs));
 
-app.post("/api/admin/emails/send", requireAdmin, async (req, res) => {
+let emailProgress = {
+  running: false,
+  total: 0,
+  sent: 0,
+  failed: 0,
+  remaining: 0,
+  current: ""
+};
+
+app.get("/api/admin/emails/progress", requireAdmin, (_req, res) => res.json(emailProgress));
+
+app.post("/api/admin/emails/send", requireAdmin, asyncRoute(async (req, res) => {
   const { template = "invite", attendeeIds = [], subject: customSubject, message: customMessage, allowDuplicate = false } = req.body || {};
   const db = readDB();
   const selected = db.attendees.filter((a) => attendeeIds.includes(a.id) && isValidEmail(a.email));
@@ -870,13 +1194,29 @@ app.post("/api/admin/emails/send", requireAdmin, async (req, res) => {
   const qrAbs = db.settings.upiQrImage ? path.join(__dirname, db.settings.upiQrImage.replace(/^\//, "")) : "";
   const qrExists = qrAbs && fs.existsSync(qrAbs);
   const heroAbs = path.join(__dirname, "..", "frontend", "src", "assets", "hero-reunion.jpg");
+  const venueAbs = path.join(__dirname, "..", "frontend", "src", "assets", "venue-farmhouse.jpg");
   const heroExists = fs.existsSync(heroAbs);
+  const venueExists = fs.existsSync(venueAbs);
   const icsBuf = generateIcsBuffer(db.settings);
 
   const results = [];
+  emailProgress = { running: true, total: results.length || selected.length, sent: 0, failed: 0, remaining: selected.length, current: "" };
   for (const att of selected) {
+    emailProgress.current = `${att.name} <${att.email}>`;
+    emailProgress.remaining = Math.max(0, emailProgress.remaining - 1);
+    try {
     if (!allowDuplicate && template === "invite" && att.invitationStatus === "Sent") {
       results.push({ id: att.id, email: att.email, status: "skipped_duplicate" });
+      db.emailLogs.unshift({
+        id: `mail-${Date.now()}-${att.id}`,
+        recipient: att.email,
+        attendeeId: att.id,
+        emailType: template,
+        subject: "You're Invited! ❤️ ReConnect-21 Friends Meetup | 17 January 2027",
+        deliveryStatus: "skipped_duplicate",
+        sentAt: new Date().toISOString(),
+        errorMessage: "Duplicate send prevented"
+      });
       continue;
     }
     ensurePassToken(att);
@@ -889,6 +1229,7 @@ app.post("/api/admin/emails/send", requireAdmin, async (req, res) => {
             attendee: att,
             settings: db.settings,
             hasHeroImg: heroExists,
+            hasVenueImg: venueExists,
             hasTicketQr: true,
             hasUpiQr: Boolean(qrExists)
           })
@@ -903,30 +1244,42 @@ app.post("/api/admin/emails/send", requireAdmin, async (req, res) => {
     const attachments = [];
     if (template === "invite") {
       if (heroExists) attachments.push({ filename: "hero-reunion.jpg", path: heroAbs, cid: "hero-photo" });
+      if (venueExists) attachments.push({ filename: "venue-farmhouse.jpg", path: venueAbs, cid: "venue-photo" });
       attachments.push({ filename: "ticket-qr.png", content: ticketQrBuf, cid: "ticket-qr" });
       attachments.push({ filename: "ReConnect-21-Friends-Meetup.ics", content: icsBuf, contentType: "text/calendar" });
       const invPdf = await generateInvitationPDF(att, db.settings, ticketQrBuf, qrAbs, RECEIPTS_DIR);
+      att.pdfGenerated = true;
       attachments.push({ filename: invPdf.filename, path: invPdf.filePath });
     }
     if ((template === "invite" || content.includeQr) && qrExists) {
       attachments.push({ filename: "upi-qr.png", path: qrAbs, cid: "upi-qr" });
     }
-    if (content.attachReceipt && att.status === "Paid") {
+    if (content.attachReceipt && normalizePaymentStatus(att.status) === "PAID") {
       const pdf = await generateReceiptPDF(att, db.settings);
-      attachments.push({ filename: `${pdf.receiptNo}-Receipt.pdf`, path: pdf.filePath });
+      attachments.push({ filename: pdf.filename, path: pdf.filePath });
     }
     if (smtpLive) {
       try {
         await transporter.sendMail({ from: fromAddr, to: att.email, subject: content.subject, text: content.body, html, attachments });
         att.invitationStatus = template === "invite" ? "Sent" : att.invitationStatus;
+        att.lastSentAt = new Date().toISOString();
         results.push({ id: att.id, email: att.email, status: "sent" });
+        emailProgress.sent += 1;
       } catch (err) {
         if (template === "invite") att.invitationStatus = "Failed";
         results.push({ id: att.id, email: att.email, status: "failed", error: err.message });
+        emailProgress.failed += 1;
       }
     } else {
       att.invitationStatus = template === "invite" ? "Simulated" : att.invitationStatus;
+      att.lastSentAt = new Date().toISOString();
       results.push({ id: att.id, email: att.email, status: "simulated" });
+      emailProgress.sent += 1;
+    }
+    } catch (err) {
+      if (template === "invite") att.invitationStatus = "Failed";
+      results.push({ id: att.id, email: att.email, status: "failed", error: err.message || "Invitation preparation failed." });
+      emailProgress.failed += 1;
     }
   }
 
@@ -942,11 +1295,34 @@ app.post("/api/admin/emails/send", requireAdmin, async (req, res) => {
     createdAt: new Date().toISOString()
   };
   db.emailLogs.unshift(logEntry);
+  for (const result of results) {
+    if (result.status === "skipped_duplicate") continue;
+    db.emailLogs.unshift({
+      id: `mail-${Date.now()}-${result.id}`,
+      recipient: result.email,
+      attendeeId: result.id,
+      emailType: template,
+      subject: customSubject || buildTemplateContent(template, null, db.settings).subject,
+      deliveryStatus: result.status,
+      sentAt: new Date().toISOString(),
+      mode: smtpLive ? "SMTP Live" : "Preview Mode",
+      errorMessage: result.error || ""
+    });
+  }
   writeDB(db);
-  res.json({ ok: true, mode: smtpLive ? "smtp" : "preview", log: logEntry });
-});
+  emailProgress.running = false;
+  emailProgress.current = "";
+  emailProgress.remaining = 0;
+  res.json({ ok: true, mode: smtpLive ? "smtp" : "preview", log: logEntry, results });
+}));
 
-app.use((err, _req, res, _next) => res.status(400).json({ error: err.message || "Request failed." }));
+app.use((err, _req, res, _next) => {
+  console.error("Request failed:", err);
+  emailProgress.running = false;
+  emailProgress.current = "";
+  if (res.headersSent) return;
+  res.status(500).json({ error: "Invitation processing failed. Check the backend console for details." });
+});
 
 app.listen(PORT, () => {
   console.log(`\n✨ ReConnect-21 Backend running on http://localhost:${PORT}`);

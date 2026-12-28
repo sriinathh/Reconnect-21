@@ -61,6 +61,7 @@ export interface MediaItem {
   filename?: string;
   folder?: string;
   size?: number;
+  likes?: number;
 }
 
 export interface MemoryPost {
@@ -70,6 +71,8 @@ export interface MemoryPost {
   message: string;
   time: string;
   likes: number;
+  approved?: boolean;
+  pendingApproval?: boolean;
 }
 
 export interface EmailStatus {

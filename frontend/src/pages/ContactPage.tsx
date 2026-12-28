@@ -59,7 +59,7 @@ export default function ContactPage() {
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
   const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState(false);
+  const [sentMessage, setSentMessage] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
 
   const displayEmail =
@@ -81,7 +81,7 @@ export default function ContactPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg("");
-    setSent(false);
+    setSentMessage("");
     if (!form.name.trim() || !form.email.trim() || !form.message.trim()) {
       setErrorMsg("Please fill in your name, email address, and message.");
       return;
@@ -104,9 +104,11 @@ export default function ContactPage() {
       }
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Could not send message.");
-      setSent(true);
+      setSentMessage(data.emailDelivered
+        ? "Your message was saved and an email notification was delivered to the organizer."
+        : "Your message was saved for the organizer, but the email notification could not be delivered. You can also email reconnect2021@gmail.com directly.");
       setForm({ name: "", email: "", subject: "", message: "" });
-      showToast("Message sent to the organizer!");
+      showToast(data.emailDelivered ? "Message delivered to the organizer." : "Message saved; email delivery is unavailable.");
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Failed to send message.";
       setErrorMsg(msg);
@@ -196,10 +198,10 @@ export default function ContactPage() {
           <form onSubmit={handleSubmit} className="theme-surface rounded-3xl p-6 sm:p-8 space-y-4 h-full">
             <h2 className="font-editorial text-2xl font-bold">Send a Message</h2>
 
-            {sent && (
+            {sentMessage && (
               <div className="rounded-2xl p-3 text-xs font-semibold flex items-center gap-2" style={{ background: "var(--primary-soft)", color: "var(--primary)" }}>
                 <CheckCircle2 className="h-4 w-4 shrink-0" />
-                Thank you! Your message has been received by the organizer.
+                {sentMessage}
               </div>
             )}
             {errorMsg && (

@@ -27,7 +27,7 @@ window.RECONNECT_CONFIG = {
   upiId: "yourname@upi",
   upiNote: "Pay ₹1,500 and include your name in the payment note. Organizer will verify credit manually.",
   upiQrImage: "media/upi-qr.png", // Drop your QR image at web/media/upi-qr.png
-  organizerEmail: "organizer@example.com",
+  organizerEmail: "reconnect2021@gmail.com",
   organizerPhone: "+91 98765 43210",
   driveLink: "https://drive.google.com",
 

@@ -34,6 +34,21 @@ const PAGE_TITLES: Record<string, string> = {
   "/admin": "Organizer Admin | ReConnect-21"
 };
 
+const PAGE_DESCRIPTIONS: Record<string, string> = {
+  "/": "ReConnect-21 brings the Class of 2021 together for a reunion at Rock View Farm House on 17 January 2027.",
+  "/event": "See the ReConnect-21 reunion countdown, confirmed event details, and organizer-managed schedule.",
+  "/friends": "Find classmates who have registered for ReConnect-21. Private contact details are never shown.",
+  "/attendees": "Find classmates who have registered for ReConnect-21. Private contact details are never shown.",
+  "/memories": "Share and revisit Class of 2021 memories, friendship posts, and reunion polls.",
+  "/gallery": "Browse approved ReConnect-21 photos and videos or submit memories for organizer review.",
+  "/venue": "Explore Rock View Farm House in Manoharabad, Telangana, and get directions to the reunion venue.",
+  "/rsvp": "Register your attendance for the ReConnect-21 Class of 2021 reunion.",
+  "/contribution": "Review contribution information for the ReConnect-21 reunion.",
+  "/contact": "Contact the ReConnect-21 organizer and find answers to common reunion questions.",
+  "/pass": "Check your ReConnect-21 reunion pass status.",
+  "/admin": "Organizer tools for managing ReConnect-21."
+};
+
 function PageTransition({ children }: { children: React.ReactNode }) {
   return (
     <motion.div
@@ -66,6 +81,14 @@ export default function App() {
 
   useEffect(() => {
     document.title = PAGE_TITLES[location.pathname] || PAGE_TITLES["/"];
+    const description = PAGE_DESCRIPTIONS[location.pathname] || PAGE_DESCRIPTIONS["/"];
+    let metaDescription = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+    if (!metaDescription) {
+      metaDescription = document.createElement("meta");
+      metaDescription.name = "description";
+      document.head.appendChild(metaDescription);
+    }
+    metaDescription.content = description;
     if (!location.hash) window.scrollTo({ top: 0, behavior: "smooth" });
   }, [location.pathname, location.hash]);
 

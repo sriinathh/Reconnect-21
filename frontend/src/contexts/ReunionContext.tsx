@@ -10,6 +10,16 @@ import type {
   TimelineItem
 } from "../types/reunion";
 
+function getReactionToken() {
+  const key = "rc21_reaction_token";
+  let token = localStorage.getItem(key);
+  if (!token) {
+    token = crypto.randomUUID();
+    localStorage.setItem(key, token);
+  }
+  return token;
+}
+
 export const DEFAULT_EXPECTED_FRIENDS = 28;
 export const DEFAULT_CONTRIBUTION = 1500;
 
@@ -70,6 +80,7 @@ interface ReunionContextValue {
   pendingAmount: number;
   media: MediaItem[];
   memories: MemoryPost[];
+  schedule: TimelineItem[];
   emailStatus: EmailStatus;
   emailLogs: EmailLog[];
   toast: string;
@@ -78,6 +89,7 @@ interface ReunionContextValue {
   submitRsvp: (payload: { name: string; email: string; phone?: string; notes?: string }) => Promise<Attendee>;
   uploadMedia: (formData: FormData) => Promise<void>;
   deleteMedia: (id: string) => Promise<void>;
+  likeMedia: (id: string) => Promise<MediaItem>;
   addMemory: (payload: { author: string; tag: string; message: string }) => Promise<void>;
   likeMemory: (id: string) => Promise<void>;
   sendBulkEmails: (payload: {
@@ -98,6 +110,7 @@ export function ReunionProvider({ children }: { children: React.ReactNode }) {
   const [attendees, setAttendees] = useState<Attendee[]>([]);
   const [media, setMedia] = useState<MediaItem[]>([]);
   const [memories, setMemories] = useState<MemoryPost[]>([]);
+  const [schedule, setSchedule] = useState<TimelineItem[]>(CONFIGURABLE_TIMELINE);
   const [emailStatus, setEmailStatus] = useState<EmailStatus>({ smtpConfigured: false });
   const [emailLogs, setEmailLogs] = useState<EmailLog[]>([]);
   const [toast, setToast] = useState("");
@@ -111,11 +124,12 @@ export function ReunionProvider({ children }: { children: React.ReactNode }) {
     try {
       await api.health();
       setBackendOnline(true);
-      const [st, at, md, mm] = await Promise.all([
+      const [st, at, md, mm, sch] = await Promise.all([
         api.getSettings(),
         api.getAttendees(),
         api.getMedia(),
-        api.getMemories()
+        api.getMemories(),
+        api.getSchedule()
       ]);
 
       // Load real confirmed event settings from backend (protecting against legacy placeholders)
@@ -143,6 +157,7 @@ export function ReunionProvider({ children }: { children: React.ReactNode }) {
       setAttendees(Array.isArray(at) ? at : []);
       setMedia(Array.isArray(md) ? md : []);
       setMemories(Array.isArray(mm) ? mm : []);
+      setSchedule(Array.isArray(sch) ? sch : CONFIGURABLE_TIMELINE);
     } catch {
       setBackendOnline(false);
     } finally {
@@ -203,14 +218,19 @@ export function ReunionProvider({ children }: { children: React.ReactNode }) {
     showToast("Media item removed.");
   };
 
+  const likeMedia = async (id: string) => {
+    const updated = await api.likeMedia(id, getReactionToken());
+    setMedia((prev) => prev.map((item) => item.id === id ? updated : item));
+    return updated;
+  };
+
   const addMemory = async (payload: { author: string; tag: string; message: string }) => {
-    const created = await api.addMemory(payload);
-    setMemories((prev) => [created, ...prev]);
-    showToast("Memory shared with the Class of 2021!");
+    await api.addMemory(payload);
+    showToast("Memory submitted for organizer approval.");
   };
 
   const likeMemory = async (id: string) => {
-    const updated = await api.likeMemory(id);
+    const updated = await api.likeMemory(id, getReactionToken());
     setMemories((prev) => prev.map((m) => (m.id === id ? updated : m)));
   };
 
@@ -246,6 +266,7 @@ export function ReunionProvider({ children }: { children: React.ReactNode }) {
         pendingAmount,
         media,
         memories,
+        schedule,
         emailStatus,
         emailLogs,
         toast,
@@ -254,6 +275,7 @@ export function ReunionProvider({ children }: { children: React.ReactNode }) {
         submitRsvp,
         uploadMedia,
         deleteMedia,
+        likeMedia,
         addMemory,
         likeMemory,
         sendBulkEmails

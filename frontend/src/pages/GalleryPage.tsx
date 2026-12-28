@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Camera, ChevronLeft, ChevronRight, Copy, Film, Share2, UploadCloud, X } from "lucide-react";
+import { Camera, ChevronLeft, ChevronRight, Copy, Film, Maximize, Share2, ThumbsUp, UploadCloud, X } from "lucide-react";
 import { useReunion } from "../contexts/ReunionContext";
 import { Reveal } from "../components/MotionPrimitives";
 
@@ -25,6 +25,7 @@ export default function GalleryPage() {
 
   const [submitOpen, setSubmitOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [dragOver, setDragOver] = useState(false);
   const [previewUrls, setPreviewUrls] = useState<{ name: string; url: string; isVideo: boolean }[]>([]);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
@@ -35,12 +36,23 @@ export default function GalleryPage() {
     externalUrl: ""
   });
   const fileRef = useRef<HTMLInputElement>(null);
+  const lightboxRef = useRef<HTMLDivElement>(null);
+  const [likedItems, setLikedItems] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem("rc21_liked_media") || "[]");
+    } catch {
+      return [];
+    }
+  });
+  const [mediaLikes, setMediaLikes] = useState<Record<string, number>>({});
+
+  useEffect(() => () => previewUrls.forEach((preview) => URL.revokeObjectURL(preview.url)), [previewUrls]);
 
   const handleFilePick = (fileList: FileList | null) => {
     if (!fileList || !fileList.length) return;
     const valid: File[] = [];
     const previews: { name: string; url: string; isVideo: boolean }[] = [];
-    for (const file of Array.from(fileList)) {
+    for (const file of Array.from(fileList).slice(0, 10)) {
       if (!file.type.startsWith("image/") && !file.type.startsWith("video/")) {
         showToast(`Skipped unsupported file: ${file.name}`);
         continue;
@@ -64,6 +76,68 @@ export default function GalleryPage() {
     } catch {}
   };
 
+  const handleShare = async (item: (typeof media)[number]) => {
+    const url = item.src.startsWith("http") ? item.src : `${window.location.origin}${item.src}`;
+    try {
+      if (navigator.share) await navigator.share({ title: item.title, url });
+      else {
+        await navigator.clipboard.writeText(url);
+        showToast("Media link copied!");
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name !== "AbortError") showToast("Could not share this memory.");
+    }
+  };
+
+  const handleLike = async (id: string) => {
+    if (likedItems.includes(id)) return;
+    try {
+      let reactionToken = localStorage.getItem("rc21_reaction_token");
+      if (!reactionToken) {
+        reactionToken = crypto.randomUUID();
+        localStorage.setItem("rc21_reaction_token", reactionToken);
+      }
+      const res = await fetch(`${API_BASE}/api/media/${id}/like`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reactionToken })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not like this memory.");
+      setMediaLikes((current) => ({ ...current, [id]: Number(data.likes || 0) }));
+      const next = [...likedItems, id];
+      setLikedItems(next);
+      localStorage.setItem("rc21_liked_media", JSON.stringify(next));
+      showToast("Memory liked.");
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Could not like this memory.");
+    }
+  };
+
+  const sendGallerySubmission = (formData: FormData) =>
+    new Promise<{ error?: string }>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", `${API_BASE}/api/gallery/submit`);
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable) setUploadProgress(Math.round((event.loaded / event.total) * 100));
+      };
+      xhr.onload = () => {
+        if (!(xhr.getResponseHeader("content-type") || "").includes("application/json")) {
+          reject(new Error("Upload service is offline right now. Please connect the backend server."));
+          return;
+        }
+        try {
+          const data = JSON.parse(xhr.responseText);
+          if (xhr.status < 200 || xhr.status >= 300) reject(new Error(data.error || "Submission failed."));
+          else resolve(data);
+        } catch {
+          reject(new Error("Upload service returned an invalid response."));
+        }
+      };
+      xhr.onerror = () => reject(new Error("Network error while uploading. Please try again."));
+      xhr.send(formData);
+    });
+
   const filtered = media.filter((m) => {
     const matchCat =
       filter === "all" ||
@@ -80,22 +154,21 @@ export default function GalleryPage() {
       fd.append("contributor", form.contributor || "Classmate");
       fd.append("caption", form.caption);
       fd.append("category", form.category);
-      if (form.externalUrl) fd.append("externalUrl", form.externalUrl);
+      if (form.externalUrl) {
+        if (!/^https:\/\//i.test(form.externalUrl.trim())) throw new Error("External media links must use https://.");
+        fd.append("externalUrl", form.externalUrl.trim());
+      }
       if (selectedFiles.length) {
         selectedFiles.forEach((f) => fd.append("files", f));
       }
-      const res = await fetch(`${API_BASE}/api/gallery/submit`, { method: "POST", body: fd });
-      const ct = res.headers.get("content-type") || "";
-      if (!ct.includes("application/json")) {
-        throw new Error("Upload service is offline right now. Please connect the backend server.");
-      }
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Submission failed.");
+      if (!selectedFiles.length && !form.externalUrl.trim()) throw new Error("Attach media or provide an HTTPS link.");
+      await sendGallerySubmission(fd);
       showToast("Submitted! Your memory will appear after organizer approval.");
       setSubmitOpen(false);
       setSelectedFiles([]);
       setPreviewUrls([]);
       setForm({ contributor: "", caption: "", category: "ReConnect-21", externalUrl: "" });
+      setUploadProgress(0);
       if (fileRef.current) fileRef.current.value = "";
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Could not submit memory.");
@@ -180,35 +253,44 @@ export default function GalleryPage() {
       {filtered.length > 0 ? (
         <div className="columns-1 sm:columns-2 lg:columns-3 gap-5 space-y-5">
           {filtered.map((item, idx) => (
-            <div
+            <article
               key={item.id}
-              onClick={() => setLightboxIdx(idx)}
-              className="break-inside-avoid theme-surface rounded-2xl overflow-hidden group cursor-pointer"
+              className="break-inside-avoid theme-surface rounded-2xl overflow-hidden group"
             >
-              {item.type === "video" ? (
-                <div className="relative bg-black">
-                  <video src={item.src} className="w-full max-h-[380px] object-cover" muted preload="metadata" />
-                  <span className="absolute inset-0 flex items-center justify-center">
-                    <span className="h-12 w-12 rounded-full bg-white/85 text-[#064e36] flex items-center justify-center shadow-lg">
-                      <Film className="h-5 w-5" />
+              <button type="button" onClick={() => setLightboxIdx(idx)} className="w-full text-left cursor-zoom-in">
+                {item.type === "video" ? (
+                  <div className="relative bg-black">
+                    <video src={item.src} className="w-full max-h-[380px] object-cover" muted preload="metadata" />
+                    <span className="absolute inset-0 flex items-center justify-center">
+                      <span className="h-12 w-12 rounded-full bg-white/85 text-[#064e36] flex items-center justify-center shadow-lg">
+                        <Film className="h-5 w-5" />
+                      </span>
                     </span>
-                  </span>
-                </div>
-              ) : (
-                <img
-                  src={item.src}
-                  alt={item.title}
-                  loading="lazy"
-                  className="w-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
-                />
-              )}
+                  </div>
+                ) : (
+                  <img
+                    src={item.src}
+                    alt={item.title}
+                    loading="lazy"
+                    className="w-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                  />
+                )}
+              </button>
               <div className="p-4">
                 <div className="font-bold text-sm">{item.title}</div>
                 <div className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>
                   {item.category} • {item.subtitle}
                 </div>
+                <div className="mt-3 flex items-center justify-between">
+                  <button type="button" onClick={() => handleLike(item.id)} disabled={likedItems.includes(item.id)} aria-label={`Like ${item.title}`} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold border disabled:cursor-default" style={{ background: "var(--bg-soft)", borderColor: "var(--border)" }}>
+                    <ThumbsUp className="h-3.5 w-3.5 text-primary-theme" /> {mediaLikes[item.id] ?? item.likes ?? 0}
+                  </button>
+                  <button type="button" onClick={() => handleShare(item)} aria-label={`Share ${item.title}`} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold btn-outline-theme">
+                    <Share2 className="h-3.5 w-3.5" /> Share
+                  </button>
+                </div>
               </div>
-            </div>
+            </article>
           ))}
         </div>
       ) : (
@@ -228,7 +310,7 @@ export default function GalleryPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={() => setSubmitOpen(false)}
+            onClick={() => !submitting && setSubmitOpen(false)}
             className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
           >
             <motion.form
@@ -239,7 +321,7 @@ export default function GalleryPage() {
               onSubmit={handlePublicSubmit}
               className="theme-surface-elevated w-full max-w-md rounded-3xl p-6 sm:p-7 space-y-4 relative"
             >
-              <button type="button" onClick={() => setSubmitOpen(false)} className="absolute top-4 right-4 h-8 w-8 rounded-full border flex items-center justify-center cursor-pointer" style={{ borderColor: "var(--border)" }}>
+              <button type="button" disabled={submitting} onClick={() => setSubmitOpen(false)} className="absolute top-4 right-4 h-8 w-8 rounded-full border flex items-center justify-center cursor-pointer disabled:opacity-50" style={{ borderColor: "var(--border)" }}>
                 <X className="h-4 w-4" />
               </button>
               <h3 className="font-editorial text-2xl font-bold flex items-center gap-2">
@@ -285,6 +367,12 @@ export default function GalleryPage() {
                   ))}
                 </div>
               )}
+              {submitting && (
+                <div className="space-y-1.5" role="status" aria-live="polite">
+                  <div className="flex justify-between text-xs font-semibold"><span>Uploading</span><span>{uploadProgress}%</span></div>
+                  <progress className="w-full" max="100" value={uploadProgress} aria-label="Upload progress" />
+                </div>
+              )}
               <input value={form.externalUrl} onChange={(e) => setForm({ ...form, externalUrl: e.target.value })} placeholder="Or paste an external https:// image/video link" className="w-full rounded-xl px-3.5 py-2.5 text-sm border outline-none" style={{ background: "var(--bg-soft)", borderColor: "var(--border)", color: "var(--text)" }} />
               <button type="submit" disabled={submitting} className="w-full rounded-full py-3 text-sm font-bold btn-primary-theme cursor-pointer">
                 {submitting ? "Submitting..." : "Submit for Approval"}
@@ -304,7 +392,7 @@ export default function GalleryPage() {
             onClick={() => setLightboxIdx(null)}
             className="fixed inset-0 z-50 bg-black/88 backdrop-blur-sm flex items-center justify-center p-4"
           >
-            <div onClick={(e) => e.stopPropagation()} className="relative max-w-4xl w-full text-center text-white">
+            <div ref={lightboxRef} onClick={(e) => e.stopPropagation()} className="relative max-w-4xl w-full text-center text-white">
               <button onClick={() => setLightboxIdx(null)} className="absolute -top-12 right-0 h-10 w-10 rounded-full bg-white/15 flex items-center justify-center cursor-pointer"><X className="h-5 w-5" /></button>
               {filtered.length > 1 && (
                 <>
@@ -319,13 +407,20 @@ export default function GalleryPage() {
               )}
               <div className="mt-3 font-bold">{currentLb.title}</div>
               <div className="text-xs text-white/70">{currentLb.subtitle}</div>
-              <button
-                type="button"
-                onClick={() => handleCopyLink(currentLb.src)}
-                className="mt-3 inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold bg-white/15 hover:bg-white/25 cursor-pointer"
-              >
-                <Copy className="h-3.5 w-3.5" /> Copy Image Link
-              </button>
+              <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+                <button type="button" onClick={() => handleCopyLink(currentLb.src)} className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold bg-white/15 hover:bg-white/25 cursor-pointer">
+                  <Copy className="h-3.5 w-3.5" /> Copy Link
+                </button>
+                <button type="button" onClick={() => handleShare(currentLb)} className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold bg-white/15 hover:bg-white/25 cursor-pointer">
+                  <Share2 className="h-3.5 w-3.5" /> Share
+                </button>
+                <button type="button" onClick={() => handleLike(currentLb.id)} disabled={likedItems.includes(currentLb.id)} className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold bg-white/15 hover:bg-white/25 disabled:opacity-60 cursor-pointer">
+                  <ThumbsUp className="h-3.5 w-3.5" /> {mediaLikes[currentLb.id] ?? currentLb.likes ?? 0}
+                </button>
+                <button type="button" onClick={() => lightboxRef.current?.requestFullscreen?.()} className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold bg-white/15 hover:bg-white/25 cursor-pointer">
+                  <Maximize className="h-3.5 w-3.5" /> Fullscreen
+                </button>
+              </div>
             </div>
           </motion.div>
         )}

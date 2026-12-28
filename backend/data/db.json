@@ -45,11 +45,14 @@
       "email": "",
       "phone": "",
       "contribution": 1500,
-      "status": "Pending",
+      "status": "PENDING VERIFICATION",
       "invited": true,
       "dateReceived": "",
       "utr": "",
-      "notes": ""
+      "notes": "",
+      "paymentStatus": "PENDING VERIFICATION",
+      "rsvpStatus": "INVITED",
+      "invitationStatus": "Not Sent"
     },
     {
       "id": "att-2",
@@ -58,11 +61,14 @@
       "email": "",
       "phone": "",
       "contribution": 1500,
-      "status": "Pending",
+      "status": "PENDING VERIFICATION",
       "invited": true,
       "dateReceived": "",
       "utr": "",
-      "notes": ""
+      "notes": "",
+      "paymentStatus": "PENDING VERIFICATION",
+      "rsvpStatus": "INVITED",
+      "invitationStatus": "Not Sent"
     },
     {
       "id": "att-3",
@@ -71,11 +77,14 @@
       "email": "",
       "phone": "",
       "contribution": 1500,
-      "status": "Pending",
+      "status": "PENDING VERIFICATION",
       "invited": true,
       "dateReceived": "",
       "utr": "",
-      "notes": ""
+      "notes": "",
+      "paymentStatus": "PENDING VERIFICATION",
+      "rsvpStatus": "INVITED",
+      "invitationStatus": "Not Sent"
     },
     {
       "id": "att-4",
@@ -84,11 +93,14 @@
       "email": "",
       "phone": "",
       "contribution": 1500,
-      "status": "Pending",
+      "status": "PENDING VERIFICATION",
       "invited": true,
       "dateReceived": "",
       "utr": "",
-      "notes": ""
+      "notes": "",
+      "paymentStatus": "PENDING VERIFICATION",
+      "rsvpStatus": "INVITED",
+      "invitationStatus": "Not Sent"
     },
     {
       "id": "att-5",
@@ -97,11 +109,14 @@
       "email": "",
       "phone": "",
       "contribution": 1500,
-      "status": "Pending",
+      "status": "PENDING VERIFICATION",
       "invited": true,
       "dateReceived": "",
       "utr": "",
-      "notes": ""
+      "notes": "",
+      "paymentStatus": "PENDING VERIFICATION",
+      "rsvpStatus": "INVITED",
+      "invitationStatus": "Not Sent"
     },
     {
       "id": "att-6",
@@ -110,11 +125,14 @@
       "email": "",
       "phone": "",
       "contribution": 1500,
-      "status": "Pending",
+      "status": "PENDING VERIFICATION",
       "invited": true,
       "dateReceived": "",
       "utr": "",
-      "notes": ""
+      "notes": "",
+      "paymentStatus": "PENDING VERIFICATION",
+      "rsvpStatus": "INVITED",
+      "invitationStatus": "Not Sent"
     },
     {
       "id": "att-7",
@@ -123,11 +141,14 @@
       "email": "",
       "phone": "",
       "contribution": 1500,
-      "status": "Pending",
+      "status": "PENDING VERIFICATION",
       "invited": true,
       "dateReceived": "",
       "utr": "",
-      "notes": ""
+      "notes": "",
+      "paymentStatus": "PENDING VERIFICATION",
+      "rsvpStatus": "INVITED",
+      "invitationStatus": "Not Sent"
     },
     {
       "id": "att-8",
@@ -136,11 +157,14 @@
       "email": "",
       "phone": "",
       "contribution": 1500,
-      "status": "Pending",
+      "status": "PENDING VERIFICATION",
       "invited": true,
       "dateReceived": "",
       "utr": "",
-      "notes": ""
+      "notes": "",
+      "paymentStatus": "PENDING VERIFICATION",
+      "rsvpStatus": "INVITED",
+      "invitationStatus": "Not Sent"
     },
     {
       "id": "att-9",
@@ -149,11 +173,14 @@
       "email": "",
       "phone": "",
       "contribution": 1500,
-      "status": "Pending",
+      "status": "PENDING VERIFICATION",
       "invited": true,
       "dateReceived": "",
       "utr": "",
-      "notes": ""
+      "notes": "",
+      "paymentStatus": "PENDING VERIFICATION",
+      "rsvpStatus": "INVITED",
+      "invitationStatus": "Not Sent"
     },
     {
       "id": "att-10",
@@ -162,11 +189,14 @@
       "email": "",
       "phone": "",
       "contribution": 1500,
-      "status": "Pending",
+      "status": "PENDING VERIFICATION",
       "invited": true,
       "dateReceived": "",
       "utr": "",
-      "notes": ""
+      "notes": "",
+      "paymentStatus": "PENDING VERIFICATION",
+      "rsvpStatus": "INVITED",
+      "invitationStatus": "Not Sent"
     },
     {
       "id": "att-11",
@@ -175,11 +205,14 @@
       "email": "",
       "phone": "",
       "contribution": 1500,
-      "status": "Pending",
+      "status": "PENDING VERIFICATION",
       "invited": true,
       "dateReceived": "",
       "utr": "",
-      "notes": ""
+      "notes": "",
+      "paymentStatus": "PENDING VERIFICATION",
+      "rsvpStatus": "INVITED",
+      "invitationStatus": "Not Sent"
     },
     {
       "id": "att-12",
@@ -188,11 +221,14 @@
       "email": "",
       "phone": "",
       "contribution": 1500,
-      "status": "Pending",
+      "status": "PENDING VERIFICATION",
       "invited": true,
       "dateReceived": "",
       "utr": "",
-      "notes": ""
+      "notes": "",
+      "paymentStatus": "PENDING VERIFICATION",
+      "rsvpStatus": "INVITED",
+      "invitationStatus": "Not Sent"
     },
     {
       "id": "att-13",
@@ -201,11 +237,14 @@
       "email": "",
       "phone": "",
       "contribution": 1500,
-      "status": "Pending",
+      "status": "PENDING VERIFICATION",
       "invited": true,
       "dateReceived": "",
       "utr": "",
-      "notes": ""
+      "notes": "",
+      "paymentStatus": "PENDING VERIFICATION",
+      "rsvpStatus": "INVITED",
+      "invitationStatus": "Not Sent"
     },
     {
       "id": "att-14",
@@ -214,11 +253,14 @@
       "email": "",
       "phone": "",
       "contribution": 1500,
-      "status": "Pending",
+      "status": "PENDING VERIFICATION",
       "invited": true,
       "dateReceived": "",
       "utr": "",
-      "notes": ""
+      "notes": "",
+      "paymentStatus": "PENDING VERIFICATION",
+      "rsvpStatus": "INVITED",
+      "invitationStatus": "Not Sent"
     },
     {
       "id": "att-15",
@@ -227,11 +269,14 @@
       "email": "",
       "phone": "",
       "contribution": 1500,
-      "status": "Pending",
+      "status": "PENDING VERIFICATION",
       "invited": true,
       "dateReceived": "",
       "utr": "",
-      "notes": ""
+      "notes": "",
+      "paymentStatus": "PENDING VERIFICATION",
+      "rsvpStatus": "INVITED",
+      "invitationStatus": "Not Sent"
     },
     {
       "id": "att-16",
@@ -240,11 +285,14 @@
       "email": "",
       "phone": "",
       "contribution": 1500,
-      "status": "Pending",
+      "status": "PENDING VERIFICATION",
       "invited": true,
       "dateReceived": "",
       "utr": "",
-      "notes": ""
+      "notes": "",
+      "paymentStatus": "PENDING VERIFICATION",
+      "rsvpStatus": "INVITED",
+      "invitationStatus": "Not Sent"
     },
     {
       "id": "att-17",
@@ -253,11 +301,14 @@
       "email": "",
       "phone": "",
       "contribution": 1500,
-      "status": "Pending",
+      "status": "PENDING VERIFICATION",
       "invited": true,
       "dateReceived": "",
       "utr": "",
-      "notes": ""
+      "notes": "",
+      "paymentStatus": "PENDING VERIFICATION",
+      "rsvpStatus": "INVITED",
+      "invitationStatus": "Not Sent"
     },
     {
       "id": "att-18",
@@ -266,11 +317,14 @@
       "email": "",
       "phone": "",
       "contribution": 1500,
-      "status": "Pending",
+      "status": "PENDING VERIFICATION",
       "invited": true,
       "dateReceived": "",
       "utr": "",
-      "notes": ""
+      "notes": "",
+      "paymentStatus": "PENDING VERIFICATION",
+      "rsvpStatus": "INVITED",
+      "invitationStatus": "Not Sent"
     },
     {
       "id": "att-19",
@@ -279,11 +333,14 @@
       "email": "",
       "phone": "",
       "contribution": 1500,
-      "status": "Pending",
+      "status": "PENDING VERIFICATION",
       "invited": true,
       "dateReceived": "",
       "utr": "",
-      "notes": ""
+      "notes": "",
+      "paymentStatus": "PENDING VERIFICATION",
+      "rsvpStatus": "INVITED",
+      "invitationStatus": "Not Sent"
     },
     {
       "id": "att-20",
@@ -292,11 +349,14 @@
       "email": "",
       "phone": "",
       "contribution": 1500,
-      "status": "Pending",
+      "status": "PENDING VERIFICATION",
       "invited": true,
       "dateReceived": "",
       "utr": "",
-      "notes": ""
+      "notes": "",
+      "paymentStatus": "PENDING VERIFICATION",
+      "rsvpStatus": "INVITED",
+      "invitationStatus": "Not Sent"
     },
     {
       "id": "att-1798447985557",
@@ -306,13 +366,18 @@
       "email": "psrinath821@gmail.com",
       "phone": "9705149936",
       "contribution": 1500,
-      "status": "Paid",
+      "status": "PAID",
       "invitationStatus": "Sent",
       "dateReceived": "2026-12-28",
       "utr": "",
       "notes": "",
       "createdAt": "2026-12-28T08:53:05.558Z",
-      "receiptFile": "RC21-021-att-1798447985557.pdf"
+      "receiptFile": "RC21-021-att-1798447985557.pdf",
+      "paymentStatus": "PAID",
+      "rsvpStatus": "INVITED",
+      "passToken": "2EE5FB8AD1130F36",
+      "pdfGenerated": true,
+      "lastSentAt": "2026-12-28T14:06:31.160Z"
     }
   ],
   "memories": [
@@ -334,6 +399,200 @@
     }
   ],
   "emailLogs": [
+    {
+      "id": "mail-1798466791160-att-1798447985557",
+      "recipient": "psrinath821@gmail.com",
+      "attendeeId": "att-1798447985557",
+      "emailType": "invite",
+      "subject": "You're Invited! ❤️ ReConnect-21 Friends Meetup | 17 January 2027",
+      "deliveryStatus": "sent",
+      "sentAt": "2026-12-28T14:06:31.160Z",
+      "mode": "SMTP Live",
+      "errorMessage": ""
+    },
+    {
+      "id": "mail-1798466791160",
+      "template": "invite",
+      "subject": "You're Invited! ❤️ ReConnect-21 Friends Meetup | 17 January 2027",
+      "mode": "SMTP Live",
+      "total": 1,
+      "sentCount": 1,
+      "failedCount": 0,
+      "skippedCount": 0,
+      "createdAt": "2026-12-28T14:06:31.160Z"
+    },
+    {
+      "id": "mail-1798466756637",
+      "template": "invite",
+      "subject": "You're Invited! ❤️ ReConnect-21 Friends Meetup | 17 January 2027",
+      "mode": "SMTP Live",
+      "total": 1,
+      "sentCount": 0,
+      "failedCount": 0,
+      "skippedCount": 1,
+      "createdAt": "2026-12-28T14:05:56.694Z"
+    },
+    {
+      "id": "mail-1798466756636-att-1798447985557",
+      "recipient": "psrinath821@gmail.com",
+      "attendeeId": "att-1798447985557",
+      "emailType": "invite",
+      "subject": "You're Invited! ❤️ ReConnect-21 Friends Meetup | 17 January 2027",
+      "deliveryStatus": "skipped_duplicate",
+      "sentAt": "2026-12-28T14:05:56.637Z",
+      "errorMessage": "Duplicate send prevented"
+    },
+    {
+      "id": "mail-1798466718865",
+      "template": "invite",
+      "subject": "You're Invited! ❤️ ReConnect-21 Friends Meetup | 17 January 2027",
+      "mode": "SMTP Live",
+      "total": 1,
+      "sentCount": 0,
+      "failedCount": 0,
+      "skippedCount": 1,
+      "createdAt": "2026-12-28T14:05:18.931Z"
+    },
+    {
+      "id": "mail-1798466718864-att-1798447985557",
+      "recipient": "psrinath821@gmail.com",
+      "attendeeId": "att-1798447985557",
+      "emailType": "invite",
+      "subject": "You're Invited! ❤️ ReConnect-21 Friends Meetup | 17 January 2027",
+      "deliveryStatus": "skipped_duplicate",
+      "sentAt": "2026-12-28T14:05:18.864Z",
+      "errorMessage": "Duplicate send prevented"
+    },
+    {
+      "id": "mail-1798466658431",
+      "template": "invite",
+      "subject": "You're Invited! ❤️ ReConnect-21 Friends Meetup | 17 January 2027",
+      "mode": "SMTP Live",
+      "total": 1,
+      "sentCount": 0,
+      "failedCount": 0,
+      "skippedCount": 1,
+      "createdAt": "2026-12-28T14:04:18.480Z"
+    },
+    {
+      "id": "mail-1798466658430-att-1798447985557",
+      "recipient": "psrinath821@gmail.com",
+      "attendeeId": "att-1798447985557",
+      "emailType": "invite",
+      "subject": "You're Invited! ❤️ ReConnect-21 Friends Meetup | 17 January 2027",
+      "deliveryStatus": "skipped_duplicate",
+      "sentAt": "2026-12-28T14:04:18.430Z",
+      "errorMessage": "Duplicate send prevented"
+    },
+    {
+      "id": "mail-1798466649879",
+      "template": "invite",
+      "subject": "You're Invited! ❤️ ReConnect-21 Friends Meetup | 17 January 2027",
+      "mode": "SMTP Live",
+      "total": 1,
+      "sentCount": 0,
+      "failedCount": 0,
+      "skippedCount": 1,
+      "createdAt": "2026-12-28T14:04:09.930Z"
+    },
+    {
+      "id": "mail-1798466649875-att-1798447985557",
+      "recipient": "psrinath821@gmail.com",
+      "attendeeId": "att-1798447985557",
+      "emailType": "invite",
+      "subject": "You're Invited! ❤️ ReConnect-21 Friends Meetup | 17 January 2027",
+      "deliveryStatus": "skipped_duplicate",
+      "sentAt": "2026-12-28T14:04:09.875Z",
+      "errorMessage": "Duplicate send prevented"
+    },
+    {
+      "id": "mail-1798466641733-att-1798447985557",
+      "recipient": "psrinath821@gmail.com",
+      "attendeeId": "att-1798447985557",
+      "emailType": "invite",
+      "subject": "You're Invited! ❤️ ReConnect-21 Friends Meetup | 17 January 2027",
+      "deliveryStatus": "sent",
+      "sentAt": "2026-12-28T14:04:01.733Z",
+      "mode": "SMTP Live",
+      "errorMessage": ""
+    },
+    {
+      "id": "mail-1798466641733",
+      "template": "invite",
+      "subject": "You're Invited! ❤️ ReConnect-21 Friends Meetup | 17 January 2027",
+      "mode": "SMTP Live",
+      "total": 1,
+      "sentCount": 1,
+      "failedCount": 0,
+      "skippedCount": 0,
+      "createdAt": "2026-12-28T14:04:01.733Z"
+    },
+    {
+      "id": "mail-1798450154029-att-1798447985557",
+      "recipient": "psrinath821@gmail.com",
+      "attendeeId": "att-1798447985557",
+      "emailType": "invite",
+      "subject": "You're Invited! ❤️ ReConnect-21 Friends Meetup | 17 January 2027",
+      "deliveryStatus": "sent",
+      "sentAt": "2026-12-28T09:29:14.029Z",
+      "mode": "SMTP Live",
+      "errorMessage": ""
+    },
+    {
+      "id": "mail-1798450154029",
+      "template": "invite",
+      "subject": "You're Invited! ❤️ ReConnect-21 Friends Meetup | 17 January 2027",
+      "mode": "SMTP Live",
+      "total": 1,
+      "sentCount": 1,
+      "failedCount": 0,
+      "skippedCount": 0,
+      "createdAt": "2026-12-28T09:29:14.029Z"
+    },
+    {
+      "id": "mail-1798448986365",
+      "template": "invite",
+      "subject": "You're Invited! ❤️ ReConnect-21 Friends Meetup | 17 January 2027",
+      "mode": "SMTP Live",
+      "total": 1,
+      "sentCount": 1,
+      "failedCount": 0,
+      "skippedCount": 0,
+      "createdAt": "2026-12-28T09:09:46.365Z"
+    },
+    {
+      "id": "mail-1798448343087",
+      "template": "invite",
+      "subject": "You're Invited! ❤️ ReConnect-21 Friends Meetup | 17 January 2027",
+      "mode": "SMTP Live",
+      "total": 1,
+      "sentCount": 1,
+      "failedCount": 0,
+      "skippedCount": 0,
+      "createdAt": "2026-12-28T08:59:03.087Z"
+    },
+    {
+      "id": "mail-1798448313764",
+      "template": "invite",
+      "subject": "You're Invited! ❤️ ReConnect-21 Friends Meetup | 17 January 2027",
+      "mode": "SMTP Live",
+      "total": 1,
+      "sentCount": 0,
+      "failedCount": 0,
+      "skippedCount": 1,
+      "createdAt": "2026-12-28T08:58:33.764Z"
+    },
+    {
+      "id": "mail-1798448311967",
+      "template": "invite",
+      "subject": "You're Invited! ❤️ ReConnect-21 Friends Meetup | 17 January 2027",
+      "mode": "SMTP Live",
+      "total": 1,
+      "sentCount": 1,
+      "failedCount": 0,
+      "skippedCount": 0,
+      "createdAt": "2026-12-28T08:58:31.967Z"
+    },
     {
       "id": "mail-1798448006519",
       "template": "invite",

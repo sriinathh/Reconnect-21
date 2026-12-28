@@ -271,6 +271,23 @@
   color: var(--primary);
 }
 
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--primary) 75%, transparent);
+  outline-offset: 3px;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+section[id] {
+  scroll-margin-top: 6rem;
+}
+
 /* Reduced motion safety */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
