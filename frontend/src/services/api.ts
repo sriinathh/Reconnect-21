@@ -1,0 +1,74 @@
+import type {
+  Attendee,
+  EmailLog,
+  EmailStatus,
+  MediaItem,
+  MemoryPost,
+  ReunionSettings
+} from "../types/reunion";
+
+async function req<T>(url: string, options: RequestInit = {}): Promise<T> {
+  const res = await fetch(url, options);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error((data as { error?: string }).error || `Request failed (${res.status})`);
+  }
+  return data as T;
+}
+
+export const api = {
+  health: () => req<{ ok: boolean; smtpConfigured: boolean }>("/api/health"),
+  getSettings: () => req<ReunionSettings>("/api/settings"),
+  updateSettings: (body: Partial<ReunionSettings>) =>
+    req<ReunionSettings>("/api/settings", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    }),
+
+  getMedia: () => req<MediaItem[]>("/api/media"),
+  uploadMedia: (formData: FormData) =>
+    req<{ added: MediaItem[]; total: number }>("/api/media/upload", {
+      method: "POST",
+      body: formData
+    }),
+  deleteMedia: (id: string) => req<{ deleted: string }>(`/api/media/${id}`, { method: "DELETE" }),
+
+  getAttendees: () => req<Attendee[]>("/api/attendees"),
+  addAttendee: (body: Partial<Attendee>) =>
+    req<Attendee>("/api/attendees", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    }),
+  updateAttendee: (id: string, body: Partial<Attendee>) =>
+    req<Attendee>(`/api/attendees/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    }),
+
+  getMemories: () => req<MemoryPost[]>("/api/memories"),
+  addMemory: (body: { author: string; tag: string; message: string }) =>
+    req<MemoryPost>("/api/memories", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    }),
+  likeMemory: (id: string) => req<MemoryPost>(`/api/memories/${id}/like`, { method: "POST" }),
+
+  getEmailStatus: () => req<EmailStatus>("/api/emails/status"),
+  getEmailLogs: () => req<EmailLog[]>("/api/emails/logs"),
+  sendEmails: (body: {
+    target: string;
+    subject: string;
+    message: string;
+    includeReceipt?: boolean;
+    customEmails?: string[];
+  }) =>
+    req<{ ok: boolean; mode: "smtp" | "preview"; log: EmailLog }>("/api/emails/send", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    })
+};

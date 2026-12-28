@@ -1,0 +1,583 @@
+{
+  "settings": {
+    "communityName": "ReConnect-21",
+    "eventName": "ReConnect-21 Friends Meetup",
+    "tagline": "Once Classmates, Forever Connected.",
+    "subtitle": "Farmhouse Reunion • Music • Memories • Endless Laughter",
+    "developerName": "Srinath",
+    "eventDateISO": "2027-01-17T00:00:00+05:30",
+    "eventDateDisplay": "Sunday, 17 January 2027",
+    "eventDay": "Sunday",
+    "eventTimeDisplay": "10:00 AM — 10:00 PM",
+    "farmhouseName": "Rock View Farm House",
+    "farmhouseAddress": "Manoharabad, Telangana, India",
+    "latitude": 17.732042,
+    "longitude": 78.445503,
+    "googleMapsUrl": "https://www.google.com/maps/dir/?api=1&destination=17.732042%2C78.445503",
+    "bingMapsUrl": "https://www.bing.com/maps?cp=17.732042~78.445503&lvl=15",
+    "venueWebsite": "http://www.rockviewfarm.in",
+    "rsvpDeadline": "Before Event Week",
+    "contributionPerPerson": 1500,
+    "expectedAttendees": 28,
+    "currencySymbol": "₹",
+    "upiId": "yourname@upi",
+    "upiNote": "Pay ₹1,500 and include your name in the payment note. Organizer will verify credit manually.",
+    "upiQrImage": "",
+    "organizerEmail": "organizer@example.com",
+    "organizerPhone": "+91 98765 43210",
+    "driveLink": "https://drive.google.com",
+    "facilities": [
+      "Spacious Lawn",
+      "Food & Dining",
+      "Parking Available",
+      "Outdoor Seating",
+      "Entertainment Space"
+    ]
+  },
+  "media": [],
+  "attendees": [
+    {
+      "id": "att-1",
+      "serial": 1,
+      "name": "",
+      "email": "",
+      "phone": "",
+      "contribution": 1500,
+      "status": "Pending",
+      "invited": true,
+      "dateReceived": "",
+      "utr": "",
+      "notes": ""
+    },
+    {
+      "id": "att-2",
+      "serial": 2,
+      "name": "",
+      "email": "",
+      "phone": "",
+      "contribution": 1500,
+      "status": "Pending",
+      "invited": true,
+      "dateReceived": "",
+      "utr": "",
+      "notes": ""
+    },
+    {
+      "id": "att-3",
+      "serial": 3,
+      "name": "",
+      "email": "",
+      "phone": "",
+      "contribution": 1500,
+      "status": "Pending",
+      "invited": true,
+      "dateReceived": "",
+      "utr": "",
+      "notes": ""
+    },
+    {
+      "id": "att-4",
+      "serial": 4,
+      "name": "",
+      "email": "",
+      "phone": "",
+      "contribution": 1500,
+      "status": "Pending",
+      "invited": true,
+      "dateReceived": "",
+      "utr": "",
+      "notes": ""
+    },
+    {
+      "id": "att-5",
+      "serial": 5,
+      "name": "",
+      "email": "",
+      "phone": "",
+      "contribution": 1500,
+      "status": "Pending",
+      "invited": true,
+      "dateReceived": "",
+      "utr": "",
+      "notes": ""
+    },
+    {
+      "id": "att-6",
+      "serial": 6,
+      "name": "",
+      "email": "",
+      "phone": "",
+      "contribution": 1500,
+      "status": "Pending",
+      "invited": true,
+      "dateReceived": "",
+      "utr": "",
+      "notes": ""
+    },
+    {
+      "id": "att-7",
+      "serial": 7,
+      "name": "",
+      "email": "",
+      "phone": "",
+      "contribution": 1500,
+      "status": "Pending",
+      "invited": true,
+      "dateReceived": "",
+      "utr": "",
+      "notes": ""
+    },
+    {
+      "id": "att-8",
+      "serial": 8,
+      "name": "",
+      "email": "",
+      "phone": "",
+      "contribution": 1500,
+      "status": "Pending",
+      "invited": true,
+      "dateReceived": "",
+      "utr": "",
+      "notes": ""
+    },
+    {
+      "id": "att-9",
+      "serial": 9,
+      "name": "",
+      "email": "",
+      "phone": "",
+      "contribution": 1500,
+      "status": "Pending",
+      "invited": true,
+      "dateReceived": "",
+      "utr": "",
+      "notes": ""
+    },
+    {
+      "id": "att-10",
+      "serial": 10,
+      "name": "",
+      "email": "",
+      "phone": "",
+      "contribution": 1500,
+      "status": "Pending",
+      "invited": true,
+      "dateReceived": "",
+      "utr": "",
+      "notes": ""
+    },
+    {
+      "id": "att-11",
+      "serial": 11,
+      "name": "",
+      "email": "",
+      "phone": "",
+      "contribution": 1500,
+      "status": "Pending",
+      "invited": true,
+      "dateReceived": "",
+      "utr": "",
+      "notes": ""
+    },
+    {
+      "id": "att-12",
+      "serial": 12,
+      "name": "",
+      "email": "",
+      "phone": "",
+      "contribution": 1500,
+      "status": "Pending",
+      "invited": true,
+      "dateReceived": "",
+      "utr": "",
+      "notes": ""
+    },
+    {
+      "id": "att-13",
+      "serial": 13,
+      "name": "",
+      "email": "",
+      "phone": "",
+      "contribution": 1500,
+      "status": "Pending",
+      "invited": true,
+      "dateReceived": "",
+      "utr": "",
+      "notes": ""
+    },
+    {
+      "id": "att-14",
+      "serial": 14,
+      "name": "",
+      "email": "",
+      "phone": "",
+      "contribution": 1500,
+      "status": "Pending",
+      "invited": true,
+      "dateReceived": "",
+      "utr": "",
+      "notes": ""
+    },
+    {
+      "id": "att-15",
+      "serial": 15,
+      "name": "",
+      "email": "",
+      "phone": "",
+      "contribution": 1500,
+      "status": "Pending",
+      "invited": true,
+      "dateReceived": "",
+      "utr": "",
+      "notes": ""
+    },
+    {
+      "id": "att-16",
+      "serial": 16,
+      "name": "",
+      "email": "",
+      "phone": "",
+      "contribution": 1500,
+      "status": "Pending",
+      "invited": true,
+      "dateReceived": "",
+      "utr": "",
+      "notes": ""
+    },
+    {
+      "id": "att-17",
+      "serial": 17,
+      "name": "",
+      "email": "",
+      "phone": "",
+      "contribution": 1500,
+      "status": "Pending",
+      "invited": true,
+      "dateReceived": "",
+      "utr": "",
+      "notes": ""
+    },
+    {
+      "id": "att-18",
+      "serial": 18,
+      "name": "",
+      "email": "",
+      "phone": "",
+      "contribution": 1500,
+      "status": "Pending",
+      "invited": true,
+      "dateReceived": "",
+      "utr": "",
+      "notes": ""
+    },
+    {
+      "id": "att-19",
+      "serial": 19,
+      "name": "",
+      "email": "",
+      "phone": "",
+      "contribution": 1500,
+      "status": "Pending",
+      "invited": true,
+      "dateReceived": "",
+      "utr": "",
+      "notes": ""
+    },
+    {
+      "id": "att-20",
+      "serial": 20,
+      "name": "",
+      "email": "",
+      "phone": "",
+      "contribution": 1500,
+      "status": "Pending",
+      "invited": true,
+      "dateReceived": "",
+      "utr": "",
+      "notes": ""
+    },
+    {
+      "id": "att-1798444775543",
+      "serial": 21,
+      "name": "srinath",
+      "email": "psrinath821@gmail.com",
+      "phone": "",
+      "contribution": 1500,
+      "status": "Paid",
+      "invitationStatus": "Sent",
+      "dateReceived": "2026-12-28",
+      "utr": "",
+      "notes": "",
+      "createdAt": "2026-12-28T07:59:35.544Z",
+      "receiptFile": "RC21-021-att-1798444775543.pdf"
+    }
+  ],
+  "memories": [
+    {
+      "id": "mem-1",
+      "author": "Srinath",
+      "tag": "Organizer",
+      "message": "Cannot wait to see the entire 2021 squad back under one roof! Upload your favorite photos & videos right into the gallery.",
+      "time": "Pinned",
+      "likes": 12
+    },
+    {
+      "id": "mem-2",
+      "author": "Class of 2021",
+      "tag": "Nostalgia",
+      "message": "From last-bench jokes to farmhouse bonfire nights — once classmates, forever connected.",
+      "time": "Reunion Note",
+      "likes": 9
+    }
+  ],
+  "emailLogs": [
+    {
+      "id": "mail-1798444937673",
+      "template": "invite",
+      "subject": "You're Invited! ❤️ ReConnect-21 Friends Meetup | 17 January 2027",
+      "mode": "SMTP Live",
+      "total": 1,
+      "sentCount": 1,
+      "failedCount": 0,
+      "skippedCount": 0,
+      "recipients": [
+        {
+          "id": "att-1798444775543",
+          "email": "psrinath821@gmail.com",
+          "name": "srinath",
+          "status": "sent"
+        }
+      ],
+      "createdAt": "2026-12-28T08:02:17.673Z"
+    },
+    {
+      "id": "mail-1798444827935",
+      "template": "invite",
+      "subject": "You're Invited! ❤️ ReConnect-21 Friends Meetup | 17 January 2027",
+      "mode": "Preview Mode (Configure .env for real delivery)",
+      "total": 1,
+      "sentCount": 1,
+      "failedCount": 0,
+      "skippedCount": 0,
+      "recipients": [
+        {
+          "id": "att-1798444775543",
+          "email": "psrinath821@gmail.com",
+          "name": "srinath",
+          "status": "simulated"
+        }
+      ],
+      "createdAt": "2026-12-28T08:00:27.935Z"
+    },
+    {
+      "id": "mail-1798444827710",
+      "template": "invite",
+      "subject": "You're Invited! ❤️ ReConnect-21 Friends Meetup | 17 January 2027",
+      "mode": "Preview Mode (Configure .env for real delivery)",
+      "total": 1,
+      "sentCount": 1,
+      "failedCount": 0,
+      "skippedCount": 0,
+      "recipients": [
+        {
+          "id": "att-1798444775543",
+          "email": "psrinath821@gmail.com",
+          "name": "srinath",
+          "status": "simulated"
+        }
+      ],
+      "createdAt": "2026-12-28T08:00:27.710Z"
+    },
+    {
+      "id": "mail-1798444827575",
+      "template": "invite",
+      "subject": "You're Invited! ❤️ ReConnect-21 Friends Meetup | 17 January 2027",
+      "mode": "Preview Mode (Configure .env for real delivery)",
+      "total": 1,
+      "sentCount": 1,
+      "failedCount": 0,
+      "skippedCount": 0,
+      "recipients": [
+        {
+          "id": "att-1798444775543",
+          "email": "psrinath821@gmail.com",
+          "name": "srinath",
+          "status": "simulated"
+        }
+      ],
+      "createdAt": "2026-12-28T08:00:27.575Z"
+    },
+    {
+      "id": "mail-1798444827426",
+      "template": "invite",
+      "subject": "You're Invited! ❤️ ReConnect-21 Friends Meetup | 17 January 2027",
+      "mode": "Preview Mode (Configure .env for real delivery)",
+      "total": 1,
+      "sentCount": 1,
+      "failedCount": 0,
+      "skippedCount": 0,
+      "recipients": [
+        {
+          "id": "att-1798444775543",
+          "email": "psrinath821@gmail.com",
+          "name": "srinath",
+          "status": "simulated"
+        }
+      ],
+      "createdAt": "2026-12-28T08:00:27.426Z"
+    },
+    {
+      "id": "mail-1798444827292",
+      "template": "invite",
+      "subject": "You're Invited! ❤️ ReConnect-21 Friends Meetup | 17 January 2027",
+      "mode": "Preview Mode (Configure .env for real delivery)",
+      "total": 1,
+      "sentCount": 1,
+      "failedCount": 0,
+      "skippedCount": 0,
+      "recipients": [
+        {
+          "id": "att-1798444775543",
+          "email": "psrinath821@gmail.com",
+          "name": "srinath",
+          "status": "simulated"
+        }
+      ],
+      "createdAt": "2026-12-28T08:00:27.292Z"
+    },
+    {
+      "id": "mail-1798444827103",
+      "template": "invite",
+      "subject": "You're Invited! ❤️ ReConnect-21 Friends Meetup | 17 January 2027",
+      "mode": "Preview Mode (Configure .env for real delivery)",
+      "total": 1,
+      "sentCount": 1,
+      "failedCount": 0,
+      "skippedCount": 0,
+      "recipients": [
+        {
+          "id": "att-1798444775543",
+          "email": "psrinath821@gmail.com",
+          "name": "srinath",
+          "status": "simulated"
+        }
+      ],
+      "createdAt": "2026-12-28T08:00:27.103Z"
+    },
+    {
+      "id": "mail-1798444826161",
+      "template": "invite",
+      "subject": "You're Invited! ❤️ ReConnect-21 Friends Meetup | 17 January 2027",
+      "mode": "Preview Mode (Configure .env for real delivery)",
+      "total": 1,
+      "sentCount": 1,
+      "failedCount": 0,
+      "skippedCount": 0,
+      "recipients": [
+        {
+          "id": "att-1798444775543",
+          "email": "psrinath821@gmail.com",
+          "name": "srinath",
+          "status": "simulated"
+        }
+      ],
+      "createdAt": "2026-12-28T08:00:26.161Z"
+    },
+    {
+      "id": "mail-1798444805773",
+      "template": "invite",
+      "subject": "You're Invited! ❤️ ReConnect-21 Friends Meetup | 17 January 2027",
+      "mode": "Preview Mode (Configure .env for real delivery)",
+      "total": 1,
+      "sentCount": 1,
+      "failedCount": 0,
+      "skippedCount": 0,
+      "recipients": [
+        {
+          "id": "att-1798444775543",
+          "email": "psrinath821@gmail.com",
+          "name": "srinath",
+          "status": "simulated"
+        }
+      ],
+      "createdAt": "2026-12-28T08:00:05.773Z"
+    }
+  ],
+  "auditLogs": [
+    {
+      "id": "aud-1798444937673",
+      "action": "EMAIL_CAMPAIGN",
+      "detail": "Template \"invite\" → 1 sent, 0 failed, 0 skipped",
+      "at": "2026-12-28T08:02:17.673Z"
+    },
+    {
+      "id": "aud-1798444827935",
+      "action": "EMAIL_CAMPAIGN",
+      "detail": "Template \"invite\" → 1 sent, 0 failed, 0 skipped",
+      "at": "2026-12-28T08:00:27.935Z"
+    },
+    {
+      "id": "aud-1798444827710",
+      "action": "EMAIL_CAMPAIGN",
+      "detail": "Template \"invite\" → 1 sent, 0 failed, 0 skipped",
+      "at": "2026-12-28T08:00:27.710Z"
+    },
+    {
+      "id": "aud-1798444827575",
+      "action": "EMAIL_CAMPAIGN",
+      "detail": "Template \"invite\" → 1 sent, 0 failed, 0 skipped",
+      "at": "2026-12-28T08:00:27.575Z"
+    },
+    {
+      "id": "aud-1798444827426",
+      "action": "EMAIL_CAMPAIGN",
+      "detail": "Template \"invite\" → 1 sent, 0 failed, 0 skipped",
+      "at": "2026-12-28T08:00:27.426Z"
+    },
+    {
+      "id": "aud-1798444827292",
+      "action": "EMAIL_CAMPAIGN",
+      "detail": "Template \"invite\" → 1 sent, 0 failed, 0 skipped",
+      "at": "2026-12-28T08:00:27.292Z"
+    },
+    {
+      "id": "aud-1798444827103",
+      "action": "EMAIL_CAMPAIGN",
+      "detail": "Template \"invite\" → 1 sent, 0 failed, 0 skipped",
+      "at": "2026-12-28T08:00:27.103Z"
+    },
+    {
+      "id": "aud-1798444826161",
+      "action": "EMAIL_CAMPAIGN",
+      "detail": "Template \"invite\" → 1 sent, 0 failed, 0 skipped",
+      "at": "2026-12-28T08:00:26.161Z"
+    },
+    {
+      "id": "aud-1798444805773",
+      "action": "EMAIL_CAMPAIGN",
+      "detail": "Template \"invite\" → 1 sent, 0 failed, 0 skipped",
+      "at": "2026-12-28T08:00:05.774Z"
+    },
+    {
+      "id": "aud-1798444786218",
+      "action": "PAYMENT_VERIFIED",
+      "detail": "Marked srinath as PAID — generated RC21-021",
+      "at": "2026-12-28T07:59:46.218Z"
+    },
+    {
+      "id": "aud-1798444775544",
+      "action": "ATTENDEE_ADDED",
+      "detail": "Added srinath (Slot #21)",
+      "at": "2026-12-28T07:59:35.544Z"
+    }
+  ],
+  "receipts": [
+    {
+      "receiptNo": "RC21-021",
+      "attendeeId": "att-1798444775543",
+      "name": "srinath",
+      "filename": "RC21-021-att-1798444775543.pdf",
+      "createdAt": "2026-12-28T07:59:46.218Z"
+    }
+  ]
+}

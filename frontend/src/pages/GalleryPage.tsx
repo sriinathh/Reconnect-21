@@ -1,0 +1,247 @@
+import React, { useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Camera, ChevronLeft, ChevronRight, Film, Share2, UploadCloud, X } from "lucide-react";
+import { useReunion } from "../contexts/ReunionContext";
+import { Reveal } from "../components/MotionPrimitives";
+
+const ALBUM_CATEGORIES = [
+  "all",
+  "School Memories",
+  "Class Photos",
+  "Farewell",
+  "Friendship",
+  "ReConnect-21",
+  "Group Photos",
+  "Videos",
+  "Behind the Scenes"
+];
+
+export default function GalleryPage() {
+  const { media, showToast } = useReunion();
+  const [filter, setFilter] = useState("all");
+  const [search, setSearch] = useState("");
+  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+
+  const [submitOpen, setSubmitOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [form, setForm] = useState({
+    contributor: "",
+    caption: "",
+    category: "ReConnect-21",
+    externalUrl: ""
+  });
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const filtered = media.filter((m) => {
+    const matchCat =
+      filter === "all" ||
+      (filter === "Videos" ? m.type === "video" || m.category === "Videos" : m.category === filter);
+    const matchQ = !search || `${m.title} ${m.subtitle}`.toLowerCase().includes(search.toLowerCase());
+    return matchCat && matchQ;
+  });
+
+  const handlePublicSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+    try {
+      const fd = new FormData();
+      fd.append("contributor", form.contributor || "Classmate");
+      fd.append("caption", form.caption);
+      fd.append("category", form.category);
+      if (form.externalUrl) fd.append("externalUrl", form.externalUrl);
+      const files = fileRef.current?.files;
+      if (files && files.length) {
+        Array.from(files).forEach((f) => fd.append("files", f));
+      }
+      const res = await fetch("/api/gallery/submit", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Submission failed.");
+      showToast("Submitted! Your memory will appear after organizer approval.");
+      setSubmitOpen(false);
+      setForm({ contributor: "", caption: "", category: "ReConnect-21", externalUrl: "" });
+      if (fileRef.current) fileRef.current.value = "";
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Could not submit memory.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const currentLb = lightboxIdx !== null ? filtered[lightboxIdx] : null;
+
+  return (
+    <div className="pt-28 pb-12 mx-auto max-w-[1220px] px-4 sm:px-6 space-y-8">
+      <Reveal>
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-[0.2em] text-primary-theme">
+              Community Memories Gallery
+            </span>
+            <h1 className="font-editorial text-4xl sm:text-5xl font-bold mt-2">
+              Photos &amp; Videos
+            </h1>
+            <p className="mt-2 text-sm" style={{ color: "var(--text-secondary)" }}>
+              Approved Class of 2021 photographs and videos. Public submissions are moderated before going live.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSubmitOpen(true)}
+            className="inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-bold btn-primary-theme w-fit cursor-pointer"
+          >
+            <Share2 className="h-4 w-4" />
+            Share Your Memories
+          </button>
+        </div>
+      </Reveal>
+
+      {/* Filters & Search */}
+      <div className="space-y-3">
+        <input
+          type="search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search captions or contributors..."
+          className="w-full max-w-sm rounded-full px-4 py-2.5 text-sm border outline-none"
+          style={{ background: "var(--surface)", borderColor: "var(--border)", color: "var(--text)" }}
+        />
+        <div className="flex flex-wrap gap-2">
+          {ALBUM_CATEGORIES.map((f) => (
+            <button
+              key={f}
+              type="button"
+              onClick={() => setFilter(f)}
+              className="rounded-full px-3.5 py-1.5 text-xs font-bold border transition-all cursor-pointer capitalize"
+              style={{
+                background: filter === f ? "var(--primary)" : "var(--surface)",
+                color: filter === f ? "var(--primary-contrast)" : "var(--text-secondary)",
+                borderColor: filter === f ? "var(--primary)" : "var(--border)"
+              }}
+            >
+              {f}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Masonry Grid */}
+      {filtered.length > 0 ? (
+        <div className="columns-1 sm:columns-2 lg:columns-3 gap-5 space-y-5">
+          {filtered.map((item, idx) => (
+            <div
+              key={item.id}
+              onClick={() => setLightboxIdx(idx)}
+              className="break-inside-avoid theme-surface rounded-2xl overflow-hidden group cursor-pointer"
+            >
+              {item.type === "video" ? (
+                <div className="relative bg-black">
+                  <video src={item.src} className="w-full max-h-[380px] object-cover" muted preload="metadata" />
+                  <span className="absolute inset-0 flex items-center justify-center">
+                    <span className="h-12 w-12 rounded-full bg-white/85 text-[#064e36] flex items-center justify-center shadow-lg">
+                      <Film className="h-5 w-5" />
+                    </span>
+                  </span>
+                </div>
+              ) : (
+                <img
+                  src={item.src}
+                  alt={item.title}
+                  loading="lazy"
+                  className="w-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                />
+              )}
+              <div className="p-4">
+                <div className="font-bold text-sm">{item.title}</div>
+                <div className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>
+                  {item.category} • {item.subtitle}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="theme-surface rounded-3xl p-12 text-center">
+          <Camera className="h-10 w-10 mx-auto text-primary-theme opacity-75" />
+          <h3 className="font-bold text-lg mt-3">No approved memories here yet</h3>
+          <p className="text-sm mt-1 max-w-md mx-auto" style={{ color: "var(--text-secondary)" }}>
+            Click <strong>Share Your Memories</strong> above to submit photos, videos, or a link for organizer approval.
+          </p>
+        </div>
+      )}
+
+      {/* Public Submission Modal */}
+      <AnimatePresence>
+        {submitOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setSubmitOpen(false)}
+            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+          >
+            <motion.form
+              initial={{ scale: 0.94, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              onSubmit={handlePublicSubmit}
+              className="theme-surface-elevated w-full max-w-md rounded-3xl p-6 sm:p-7 space-y-4 relative"
+            >
+              <button type="button" onClick={() => setSubmitOpen(false)} className="absolute top-4 right-4 h-8 w-8 rounded-full border flex items-center justify-center cursor-pointer" style={{ borderColor: "var(--border)" }}>
+                <X className="h-4 w-4" />
+              </button>
+              <h3 className="font-editorial text-2xl font-bold flex items-center gap-2">
+                <UploadCloud className="h-5 w-5 text-primary-theme" /> Share Your Memories
+              </h3>
+              <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+                All public uploads remain pending until approved by the organizer.
+              </p>
+              <input required value={form.contributor} onChange={(e) => setForm({ ...form, contributor: e.target.value })} placeholder="Your name *" className="w-full rounded-xl px-3.5 py-2.5 text-sm border outline-none" style={{ background: "var(--bg-soft)", borderColor: "var(--border)", color: "var(--text)" }} />
+              <input required value={form.caption} onChange={(e) => setForm({ ...form, caption: e.target.value })} placeholder="Caption / title *" className="w-full rounded-xl px-3.5 py-2.5 text-sm border outline-none" style={{ background: "var(--bg-soft)", borderColor: "var(--border)", color: "var(--text)" }} />
+              <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="w-full rounded-xl px-3.5 py-2.5 text-sm border outline-none" style={{ background: "var(--bg-soft)", borderColor: "var(--border)", color: "var(--text)" }}>
+                {ALBUM_CATEGORIES.filter((c) => c !== "all").map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+              <input ref={fileRef} type="file" accept="image/*,video/*" multiple className="w-full text-xs" />
+              <input value={form.externalUrl} onChange={(e) => setForm({ ...form, externalUrl: e.target.value })} placeholder="Or paste an external https:// image/video link" className="w-full rounded-xl px-3.5 py-2.5 text-sm border outline-none" style={{ background: "var(--bg-soft)", borderColor: "var(--border)", color: "var(--text)" }} />
+              <button type="submit" disabled={submitting} className="w-full rounded-full py-3 text-sm font-bold btn-primary-theme cursor-pointer">
+                {submitting ? "Submitting..." : "Submit for Approval"}
+              </button>
+            </motion.form>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Lightbox with Next/Prev */}
+      <AnimatePresence>
+        {currentLb && lightboxIdx !== null && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setLightboxIdx(null)}
+            className="fixed inset-0 z-50 bg-black/88 backdrop-blur-sm flex items-center justify-center p-4"
+          >
+            <div onClick={(e) => e.stopPropagation()} className="relative max-w-4xl w-full text-center text-white">
+              <button onClick={() => setLightboxIdx(null)} className="absolute -top-12 right-0 h-10 w-10 rounded-full bg-white/15 flex items-center justify-center cursor-pointer"><X className="h-5 w-5" /></button>
+              {filtered.length > 1 && (
+                <>
+                  <button onClick={() => setLightboxIdx((lightboxIdx - 1 + filtered.length) % filtered.length)} className="absolute left-2 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full bg-black/60 flex items-center justify-center cursor-pointer"><ChevronLeft /></button>
+                  <button onClick={() => setLightboxIdx((lightboxIdx + 1) % filtered.length)} className="absolute right-2 top-1/2 -translate-y-1/2 h-10 w-10 rounded-full bg-black/60 flex items-center justify-center cursor-pointer"><ChevronRight /></button>
+                </>
+              )}
+              {currentLb.type === "video" ? (
+                <video src={currentLb.src} controls autoPlay className="w-full max-h-[74vh] rounded-2xl bg-black" />
+              ) : (
+                <img src={currentLb.src} alt={currentLb.title} className="max-h-[74vh] mx-auto rounded-2xl" />
+              )}
+              <div className="mt-3 font-bold">{currentLb.title}</div>
+              <div className="text-xs text-white/70">{currentLb.subtitle}</div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}

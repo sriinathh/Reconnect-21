@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="aurora" data-style="glass">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReConnect 2021 — Farmhouse Reunion | Developed by Srinath</title>
+  <meta name="description" content="ReConnect 2021 Farmhouse Reunion — Once Classmates, Forever Connected. Photos, videos, live dashboard, receipt generator, and memories. Developed by Srinath." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Scroll Progress Bar -->
+  <div class="scroll-progress" id="scrollProgress"></div>
+
+  <!-- Animated Particle + Aurora Background -->
+  <canvas id="bgCanvas" aria-hidden="true"></canvas>
+  <div class="aurora-layer" aria-hidden="true">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
+  <div class="cursor-glow" id="cursorGlow" aria-hidden="true"></div>
+
+  <!-- Top Navigation -->
+  <header class="navbar" id="navbar">
+    <div class="nav-inner">
+      <a href="#home" class="brand">
+        <span class="brand-badge">RC</span>
+        <span class="brand-text">
+          <strong>ReConnect <span class="accent-text">2021</span></strong>
+          <small>Farmhouse Reunion</small>
+        </span>
+      </a>
+
+      <nav class="nav-links" id="navLinks">
+        <a href="#gallery">Gallery</a>
+        <a href="#event">Event</a>
+        <a href="#timeline">Schedule</a>
+        <a href="#tracker">Tracker</a>
+        <a href="#receipt">Receipt</a>
+        <a href="#memories">Memories</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button class="btn-icon theme-toggle-btn" id="openStudioBtn" title="Customize Theme & UI Style" aria-label="Open Theme Studio">
+          <span class="palette-dot"></span>
+          <span class="hide-sm">Themes</span>
+        </button>
+        <button class="btn btn-primary btn-sm" id="openRsvpBtn">RSVP Now</button>
+        <button class="hamburger" id="hamburger" aria-label="Toggle menu">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Floating Theme & UI Style Studio Dock -->
+  <aside class="theme-studio" id="themeStudio" aria-label="Theme and UI Style Customizer">
+    <div class="studio-header">
+      <div>
+        <h3>✨ Theme Studio</h3>
+        <p>Switch colors, UI style & animations live</p>
+      </div>
+      <button class="studio-close" id="closeStudioBtn" aria-label="Close Theme Studio">✕</button>
+    </div>
+
+    <div class="studio-section">
+      <label class="studio-label">Color Theme</label>
+      <div class="theme-grid" id="themeGrid">
+        <button class="theme-swatch active" data-theme-choice="aurora" style="--sw: linear-gradient(135deg,#6366f1,#ec4899,#06b6d4)">
+          <span class="swatch-dot"></span>
+          <span>Aurora</span>
+        </button>
+        <button class="theme-swatch" data-theme-choice="sunset" style="--sw: linear-gradient(135deg,#f59e0b,#ef4444,#ec4899)">
+          <span class="swatch-dot"></span>
+          <span>Sunset</span>
+        </button>
+        <button class="theme-swatch" data-theme-choice="cyber" style="--sw: linear-gradient(135deg,#00f5ff,#7c3aed,#f43f5e)">
+          <span class="swatch-dot"></span>
+          <span>Cyber</span>
+        </button>
+        <button class="theme-swatch" data-theme-choice="emerald" style="--sw: linear-gradient(135deg,#10b981,#14b8a6,#3b82f6)">
+          <span class="swatch-dot"></span>
+          <span>Emerald</span>
+        </button>
+        <button class="theme-swatch" data-theme-choice="crimson" style="--sw: linear-gradient(135deg,#f43f5e,#be123c,#fbbf24)">
+          <span class="swatch-dot"></span>
+          <span>Royal</span>
+        </button>
+        <button class="theme-swatch" data-theme-choice="pastel" style="--sw: linear-gradient(135deg,#7c3aed,#ec4899,#38bdf8)">
+          <span class="swatch-dot"></span>
+          <span>Light</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="studio-section">
+      <label class="studio-label">UI Design Style</label>
+      <div class="style-pills" id="stylePills">
+        <button class="style-pill active" data-style-choice="glass">Glassmorphism</button>
+        <button class="style-pill" data-style-choice="bento">Neon Bento</button>
+        <button class="style-pill" data-style-choice="editorial">Editorial</button>
+        <button class="style-pill" data-style-choice="polaroid">Polaroid</button>
+      </div>
+    </div>
+
+    <div class="studio-section studio-toggles">
+      <label class="toggle-row">
+        <span>Animated Particles</span>
+        <input type="checkbox" id="toggleParticles" checked />
+        <span class="switch"></span>
+      </label>
+      <label class="toggle-row">
+        <span>3D Card Tilt</span>
+        <input type="checkbox" id="toggleTilt" checked />
+        <span class="switch"></span>
+      </label>
+      <label class="toggle-row">
+        <span>Ambient Cursor Glow</span>
+        <input type="checkbox" id="toggleGlow" checked />
+        <span class="switch"></span>
+      </label>
+    </div>
+
+    <div class="studio-footer">
+      <button class="btn btn-outline btn-sm btn-block" id="randomizeThemeBtn">🎲 Surprise Me!</button>
+    </div>
+  </aside>
+
+  <main>
+    <!-- HERO SECTION -->
+    <section class="hero" id="home">
+      <div class="hero-video-wrap" aria-hidden="true">
+        <video id="heroVideo" autoplay muted loop playsinline></video>
+        <div class="hero-video-overlay"></div>
+      </div>
+
+      <div class="container hero-content">
+        <div class="hero-pill reveal">
+          <span class="pulse-dot"></span>
+          <span>Batch of 2021 • Official Farmhouse Reunion</span>
+        </div>
+
+        <h1 class="hero-title reveal">
+          Once Classmates,<br />
+          <span class="gradient-text animated-gradient">Forever Connected.</span>
+        </h1>
+
+        <p class="hero-subtitle reveal" id="heroSubtitle">
+          Music, bonfire stories, 4K reels, unforgettable throwbacks & the entire squad back together under one roof.
+        </p>
+
+        <!-- Countdown Timer -->
+        <div class="countdown reveal" id="countdown">
+          <div class="cd-card">
+            <span class="cd-num" id="cdDays">00</span>
+            <span class="cd-label">Days</span>
+          </div>
+          <div class="cd-sep">:</div>
+          <div class="cd-card">
+            <span class="cd-num" id="cdHours">00</span>
+            <span class="cd-label">Hours</span>
+          </div>
+          <div class="cd-sep">:</div>
+          <div class="cd-card">
+            <span class="cd-num" id="cdMins">00</span>
+            <span class="cd-label">Mins</span>
+          </div>
+          <div class="cd-sep">:</div>
+          <div class="cd-card">
+            <span class="cd-num" id="cdSecs">00</span>
+            <span class="cd-label">Secs</span>
+          </div>
+        </div>
+
+        <div class="hero-cta reveal">
+          <a href="#gallery" class="btn btn-primary btn-lg">
+            <span>🎬 Explore Photos & Videos</span>
+          </a>
+          <button class="btn btn-glass btn-lg" id="heroUploadBtn">
+            <span>➕ Add Your Media</span>
+          </button>
+          <a href="#tracker" class="btn btn-outline btn-lg">
+            <span>📊 Live Tracker</span>
+          </a>
+        </div>
+
+        <!-- Floating Stat Pills -->
+        <div class="hero-stats reveal">
+          <div class="stat-pill tilt-card">
+            <span class="stat-value" id="heroSlots">20</span>
+            <span class="stat-name">Attendee Slots</span>
+          </div>
+          <div class="stat-pill tilt-card">
+            <span class="stat-value" id="heroFee">₹1,500</span>
+            <span class="stat-name">Per Person</span>
+          </div>
+          <div class="stat-pill tilt-card">
+            <span class="stat-value" id="heroPaidCount">0</span>
+            <span class="stat-name">Confirmed Paid</span>
+          </div>
+          <div class="stat-pill tilt-card">
+            <span class="stat-value" id="heroMediaCount">8</span>
+            <span class="stat-name">Media Moments</span>
+          </div>
+        </div>
+
+        <!-- Quick Theme Bar -->
+        <div class="quick-theme-bar reveal">
+          <span class="qtb-label">Quick Theme:</span>
+          <button class="qtb-dot active" data-theme-choice="aurora" title="Midnight Aurora" style="--c: linear-gradient(135deg,#6366f1,#ec4899)"></button>
+          <button class="qtb-dot" data-theme-choice="sunset" title="Sunset Gold" style="--c: linear-gradient(135deg,#f59e0b,#ef4444)"></button>
+          <button class="qtb-dot" data-theme-choice="cyber" title="Electric Cyber" style="--c: linear-gradient(135deg,#00f5ff,#7c3aed)"></button>
+          <button class="qtb-dot" data-theme-choice="emerald" title="Emerald Glass" style="--c: linear-gradient(135deg,#10b981,#3b82f6)"></button>
+          <button class="qtb-dot" data-theme-choice="crimson" title="Royal Crimson" style="--c: linear-gradient(135deg,#f43f5e,#fbbf24)"></button>
+          <button class="qtb-dot" data-theme-choice="pastel" title="Cotton Candy Light" style="--c: linear-gradient(135deg,#c4b5fd,#fbcfe8)"></button>
+          <span class="qtb-divider"></span>
+          <span class="qtb-label">Style:</span>
+          <button class="qtb-style active" data-style-choice="glass">Glass</button>
+          <button class="qtb-style" data-style-choice="bento">Bento</button>
+          <button class="qtb-style" data-style-choice="editorial">Editorial</button>
+          <button class="qtb-style" data-style-choice="polaroid">Polaroid</button>
+        </div>
+      </div>
+
+      <div class="scroll-cue" aria-hidden="true">
+        <span></span>
+      </div>
+    </section>
+
+    <!-- MARQUEE RIBBON -->
+    <div class="marquee-wrap" aria-hidden="true">
+      <div class="marquee-track">
+        <span>✦ RECONNECT 2021</span>
+        <span>✦ FARMHOUSE REUNION</span>
+        <span>✦ PHOTOS & 4K REELS</span>
+        <span>✦ BONFIRE & DJ NIGHT</span>
+        <span>✦ ONCE CLASSMATES, FOREVER CONNECTED</span>
+        <span>✦ DEVELOPED BY SRINATH</span>
+        <span>✦ RECONNECT 2021</span>
+        <span>✦ FARMHOUSE REUNION</span>
+        <span>✦ PHOTOS & 4K REELS</span>
+        <span>✦ BONFIRE & DJ NIGHT</span>
+        <span>✦ ONCE CLASSMATES, FOREVER CONNECTED</span>
+        <span>✦ DEVELOPED BY SRINATH</span>
+      </div>
+    </div>
+
+    <!-- PHOTOS & VIDEOS GALLERY SECTION -->
+    <section class="section" id="gallery">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-eyebrow">Visual Vault</span>
+          <h2 class="section-title">Photos & <span class="gradient-text">Videos</span> Showcase</h2>
+          <p class="section-desc">
+            Add your own photos and videos instantly via drag-and-drop, or place permanent files inside <code>web/media/</code>.
+          </p>
+        </div>
+
+        <!-- Upload Dropzone Banner -->
+        <div class="upload-zone reveal" id="uploadZone">
+          <input type="file" id="mediaFileInput" accept="image/*,video/*" multiple hidden />
+          <div class="upload-zone-inner">
+            <div class="upload-icon">📸🎬</div>
+            <div>
+              <h3>Drop Photos or Videos Here to Add Live</h3>
+              <p>Supports JPG, PNG, WEBP, GIF, MP4, WEBM, MOV — instant preview in this gallery & lightbox!</p>
+            </div>
+            <button class="btn btn-primary" id="browseMediaBtn" type="button">Choose Files</button>
+          </div>
+        </div>
+
+        <!-- Gallery Controls -->
+        <div class="gallery-toolbar reveal">
+          <div class="filter-tabs" id="galleryFilters">
+            <button class="filter-tab active" data-filter="all">All</button>
+            <button class="filter-tab" data-filter="photos">Photos</button>
+            <button class="filter-tab" data-filter="videos">Videos</button>
+            <button class="filter-tab" data-filter="farmhouse">Farmhouse</button>
+            <button class="filter-tab" data-filter="throwbacks">Throwbacks</button>
+          </div>
+          <div class="layout-switch">
+            <button class="layout-btn active" data-layout="grid" title="Bento Grid">▦ Grid</button>
+            <button class="layout-btn" data-layout="masonry" title="Masonry Flow">▥ Masonry</button>
+          </div>
+        </div>
+
+        <!-- Dynamic Media Grid -->
+        <div class="media-grid" id="mediaGrid"></div>
+      </div>
+    </section>
+
+    <!-- EVENT DETAILS & PAYMENT INFO -->
+    <section class="section" id="event">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-eyebrow">Everything You Need</span>
+          <h2 class="section-title">Event <span class="gradient-text">Details & UPI</span></h2>
+          <p class="section-desc">
+            Replace bracketed details anytime in <code>web/config.js</code> — synced directly with your <code>ReConnect_2021.xlsx</code> workbook.
+          </p>
+        </div>
+
+        <div class="bento-grid">
+          <article class="card bento-wide tilt-card reveal">
+            <div class="card-tag">📍 Venue & Date</div>
+            <h3 id="eventVenueName">Your Farmhouse Venue Name</h3>
+            <p class="card-muted" id="eventVenueAddress">Paste exact farmhouse address here, City</p>
+            <div class="meta-chips">
+              <span class="chip">📅 <strong id="eventDateText">To be confirmed</strong></span>
+              <span class="chip">⏰ <strong id="eventTimeText">10:00 AM — 10:00 PM</strong></span>
+              <span class="chip">⏳ RSVP: <strong id="eventRsvpText">Before Event Week</strong></span>
+            </div>
+            <div class="card-actions">
+              <a class="btn btn-primary btn-sm" id="mapsLinkBtn" href="https://maps.google.com" target="_blank" rel="noopener">Open Google Maps ↗</a>
+              <a class="btn btn-glass btn-sm" id="driveLinkBtn" href="https://drive.google.com" target="_blank" rel="noopener">Shared Drive Photos ↗</a>
+            </div>
+          </article>
+
+          <article class="card tilt-card reveal">
+            <div class="card-tag">💳 Contribution & UPI</div>
+            <div class="price-display">
+              <span id="eventContribution">₹1,500</span>
+              <small>/ person</small>
+            </div>
+            <div class="upi-box">
+              <div>
+                <span class="upi-label">UPI ID</span>
+                <code id="upiIdText">yourname@upi</code>
+              </div>
+              <button class="btn btn-outline btn-sm" id="copyUpiBtn" type="button">Copy</button>
+            </div>
+            <p class="card-muted tiny" id="upiNoteText">
+              Pay ₹1,500 and include your name in the payment note. Organizer will verify credit manually.
+            </p>
+          </article>
+
+          <article class="card qr-card tilt-card reveal">
+            <div class="card-tag">📱 Scan to Pay</div>
+            <div class="qr-frame" id="qrFrame">
+              <img id="upiQrImg" src="media/upi-qr.png" alt="Verified UPI QR Code" />
+              <div class="qr-placeholder" id="qrPlaceholder">
+                <span>QR</span>
+                <small>Drop your verified QR at<br /><code>media/upi-qr.png</code></small>
+              </div>
+            </div>
+          </article>
+
+          <article class="card bento-wide tilt-card reveal">
+            <div class="card-tag">📞 Organizer Desk</div>
+            <div class="contact-grid">
+              <div>
+                <span class="mini-label">Organizer</span>
+                <strong>Srinath (ReConnect 2021)</strong>
+              </div>
+              <div>
+                <span class="mini-label">Email</span>
+                <a id="orgEmailLink" href="mailto:organizer@example.com">organizer@example.com</a>
+              </div>
+              <div>
+                <span class="mini-label">Phone / WhatsApp</span>
+                <a id="orgPhoneLink" href="tel:+919876543210">+91 98765 43210</a>
+              </div>
+            </div>
+            <div class="notice-banner">
+              <strong>Important:</strong> This site does not verify payments automatically. Always check your bank/UPI app before marking a friend <em>Paid</em> in the tracker.
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCHEDULE TIMELINE -->
+    <section class="section" id="timeline">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-eyebrow">Day Flow</span>
+          <h2 class="section-title">Reunion <span class="gradient-text">Timeline</span></h2>
+          <p class="section-desc">A full day packed with nostalgia, games, food, music, and memories.</p>
+        </div>
+        <div class="timeline" id="timelineList"></div>
+      </div>
+    </section>
+
+    <!-- LIVE FINANCE DASHBOARD & ATTENDEE TRACKER -->
+    <section class="section" id="tracker">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-eyebrow">Organizer Command Center</span>
+          <h2 class="section-title">Attendee & <span class="gradient-text">Finance Tracker</span></h2>
+          <p class="section-desc">
+            Interactive mirror of your Excel sheet — edit names, mark <strong>Paid</strong> after bank verification, and export CSV anytime. Auto-saved in your browser.
+          </p>
+        </div>
+
+        <!-- KPI Dashboard -->
+        <div class="kpi-grid reveal">
+          <div class="kpi-card tilt-card">
+            <span class="kpi-label">Expected Attendees</span>
+            <strong class="kpi-value" id="kpiExpected">20</strong>
+          </div>
+          <div class="kpi-card tilt-card">
+            <span class="kpi-label">Paid Attendees</span>
+            <strong class="kpi-value success-text" id="kpiPaid">0</strong>
+          </div>
+          <div class="kpi-card tilt-card">
+            <span class="kpi-label">Pending Attendees</span>
+            <strong class="kpi-value warn-text" id="kpiPending">20</strong>
+          </div>
+          <div class="kpi-card tilt-card">
+            <span class="kpi-label">Amount Received</span>
+            <strong class="kpi-value success-text" id="kpiReceived">₹0</strong>
+          </div>
+          <div class="kpi-card tilt-card">
+            <span class="kpi-label">Amount Pending</span>
+            <strong class="kpi-value accent-text" id="kpiAmountPending">₹30,000</strong>
+          </div>
+        </div>
+
+        <!-- Animated Collection Progress -->
+        <div class="progress-card reveal">
+          <div class="progress-meta">
+            <span>Collection Progress</span>
+            <strong id="progressPercent">0%</strong>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+        </div>
+
+        <!-- Tracker Toolbar -->
+        <div class="tracker-toolbar reveal">
+          <input type="search" id="trackerSearch" class="input" placeholder="Search friend name, email, or notes..." />
+          <select id="trackerStatusFilter" class="input select-sm">
+            <option value="all">All Status</option>
+            <option value="Paid">Paid Only</option>
+            <option value="Pending">Pending Only</option>
+          </select>
+          <button class="btn btn-primary btn-sm" id="addAttendeeBtn" type="button">+ Add Slot</button>
+          <button class="btn btn-glass btn-sm" id="exportCsvBtn" type="button">⬇ Export CSV</button>
+          <button class="btn btn-outline btn-sm" id="resetTrackerBtn" type="button">↺ Reset</button>
+        </div>
+
+        <!-- Responsive Table -->
+        <div class="table-wrap reveal">
+          <table class="tracker-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Friend Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Amount</th>
+                <th>Status</th>
+                <th>Date Received</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="trackerBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- INSTANT RECEIPT / INVOICE GENERATOR -->
+    <section class="section" id="receipt">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-eyebrow">Acknowledgement Card</span>
+          <h2 class="section-title">Instant <span class="gradient-text">Receipt Generator</span></h2>
+          <p class="section-desc">Generate a clean contribution acknowledgement card (`RC21-XXX`) and print or save as PDF.</p>
+        </div>
+
+        <div class="receipt-layout reveal">
+          <div class="card receipt-controls">
+            <h3>Receipt Details</h3>
+            <div class="form-group">
+              <label for="rcSelect">Select Attendee Slot</label>
+              <select id="rcSelect" class="input"></select>
+            </div>
+            <div class="form-group">
+              <label for="rcName">Friend's Name</label>
+              <input id="rcName" class="input" type="text" placeholder="Enter friend name" />
+            </div>
+            <div class="form-group">
+              <label for="rcEmail">Email Address</label>
+              <input id="rcEmail" class="input" type="email" placeholder="friend@example.com" />
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="rcAmount">Amount (₹)</label>
+                <input id="rcAmount" class="input" type="number" value="1500" />
+              </div>
+              <div class="form-group">
+                <label for="rcStatus">Status</label>
+                <select id="rcStatus" class="input">
+                  <option value="Pending verification">Pending verification</option>
+                  <option value="Verified & Paid">Verified & Paid</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="rcDate">Payment Date</label>
+                <input id="rcDate" class="input" type="date" />
+              </div>
+              <div class="form-group">
+                <label for="rcUtr">Reference / UTR</label>
+                <input id="rcUtr" class="input" type="text" placeholder="UTR / Ref No." />
+              </div>
+            </div>
+            <button class="btn btn-primary btn-block" id="printReceiptBtn" type="button">🖨 Print / Save Receipt PDF</button>
+          </div>
+
+          <div class="receipt-preview" id="receiptPreview">
+            <div class="rc-top">
+              <div>
+                <span class="rc-brand">ReConnect 2021</span>
+                <small>Contribution Acknowledgement • Not a tax invoice</small>
+              </div>
+              <span class="rc-code" id="prevCode">RC21-001</span>
+            </div>
+            <div class="rc-badge" id="prevStatusBadge">Pending verification</div>
+            <div class="rc-rows">
+              <div><span>Friend's Name</span><strong id="prevName">[Enter friend name]</strong></div>
+              <div><span>Email Address</span><strong id="prevEmail">[Enter email]</strong></div>
+              <div><span>Event</span><strong>ReConnect 2021 Farmhouse Reunion</strong></div>
+              <div><span>Contribution</span><strong class="rc-amount" id="prevAmount">₹1,500</strong></div>
+              <div><span>Payment Date</span><strong id="prevDate">[DD-MMM-YYYY]</strong></div>
+              <div><span>Reference / UTR</span><strong id="prevUtr">[If available]</strong></div>
+              <div><span>Received By</span><strong>ReConnect 2021 Organizer (Srinath)</strong></div>
+            </div>
+            <blockquote class="rc-quote">
+              “Friendship isn't measured in money. Your contribution helps bring our old classroom circle together again. Thank you for being part of ReConnect 2021 — Once Classmates, Forever Connected.”
+            </blockquote>
+            <div class="rc-foot">
+              <span>ReConnect 2021</span>
+              <span>Developed by Srinath</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MEMORY WALL / GUESTBOOK -->
+    <section class="section" id="memories">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-eyebrow">Leave a Note</span>
+          <h2 class="section-title">Classmate <span class="gradient-text">Memory Wall</span></h2>
+          <p class="section-desc">Drop your favorite 2021 joke, shoutout, or song request for the bonfire night.</p>
+        </div>
+
+        <form class="memory-form card reveal" id="memoryForm">
+          <div class="form-row">
+            <input type="text" id="memAuthor" class="input" placeholder="Your name" required />
+            <select id="memTag" class="input">
+              <option value="Nostalgia">Nostalgia</option>
+              <option value="Song Request">Song Request</option>
+              <option value="Shoutout">Shoutout</option>
+              <option value="Funny Story">Funny Story</option>
+            </select>
+          </div>
+          <textarea id="memMessage" class="input" rows="3" placeholder="Write a message for the 2021 squad..." required></textarea>
+          <button type="submit" class="btn btn-primary">Post to Memory Wall ✨</button>
+        </form>
+
+        <div class="memory-grid" id="memoryGrid"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER WITH PROMINENT DEVELOPER CREDIT -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <span class="brand-badge">RC</span>
+        <div>
+          <strong>ReConnect <span class="accent-text">2021</span></strong>
+          <p>Once Classmates, Forever Connected.</p>
+        </div>
+      </div>
+
+      <div class="dev-badge">
+        <span class="dev-spark">✦</span>
+        <span>Designed & Developed by <strong class="dev-name">Srinath</strong></span>
+        <span class="dev-spark">✦</span>
+      </div>
+
+      <p class="footer-copy">© 2026 ReConnect 2021 • Built with ❤️ for the Farmhouse Reunion</p>
+    </div>
+  </footer>
+
+  <!-- LIGHTBOX MODAL (Photos & Videos) -->
+  <div class="modal" id="lightboxModal" aria-hidden="true">
+    <div class="modal-backdrop" data-close="lightboxModal"></div>
+    <div class="lightbox-content">
+      <button class="lightbox-close" data-close="lightboxModal" aria-label="Close">✕</button>
+      <button class="lightbox-nav prev" id="lbPrev" aria-label="Previous">‹</button>
+      <button class="lightbox-nav next" id="lbNext" aria-label="Next">›</button>
+      <div class="lightbox-media" id="lightboxMedia"></div>
+      <div class="lightbox-caption">
+        <h3 id="lbTitle"></h3>
+        <p id="lbSubtitle"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- RSVP MODAL -->
+  <div class="modal" id="rsvpModal" aria-hidden="true">
+    <div class="modal-backdrop" data-close="rsvpModal"></div>
+    <div class="modal-card card">
+      <button class="lightbox-close" data-close="rsvpModal" aria-label="Close">✕</button>
+      <h3>🎉 Confirm Your RSVP</h3>
+      <p class="card-muted">Your entry will automatically be added to the Attendee Tracker below.</p>
+      <form id="rsvpForm">
+        <div class="form-group">
+          <label for="rsvpName">Full Name</label>
+          <input id="rsvpName" class="input" required placeholder="e.g. Rahul Kumar" />
+        </div>
+        <div class="form-group">
+          <label for="rsvpEmail">Email</label>
+          <input id="rsvpEmail" class="input" type="email" required placeholder="you@example.com" />
+        </div>
+        <div class="form-group">
+          <label for="rsvpPhone">Phone / WhatsApp (Optional)</label>
+          <input id="rsvpPhone" class="input" type="tel" placeholder="+91 ..." />
+        </div>
+        <div class="form-group">
+          <label for="rsvpNotes">Food / Song Preference</label>
+          <input id="rsvpNotes" class="input" placeholder="Veg / Non-veg, fav song..." />
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Reserve My Seat ✨</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
