@@ -69,13 +69,20 @@ export default function VenuePage() {
         </Reveal>
         <Reveal delay={0.06} className="lg:col-span-4">
           <div className="theme-surface rounded-3xl p-6 sm:p-7 h-full space-y-4">
-            <h2 className="font-editorial text-2xl font-bold">Venue Notes</h2>
+            <h2 className="font-editorial text-2xl font-bold">Venue Information</h2>
             <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-              A serene farmhouse setting in Manoharabad chosen for our Class of 2021 reunion. Only organizer-confirmed facilities will be listed below.
+              A serene farmhouse setting in Manoharabad chosen for our Class of 2021 reunion. Only organizer-confirmed facilities are marked finalized.
             </p>
-            <div className="space-y-2.5 pt-2">
-              {["Spacious Outdoor Lawn", "Seating & Gathering Area", "Parking Info (Confirming)"].map((item) => (
-                <div key={item} className="flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium border" style={{ background: "var(--bg-soft)", borderColor: "var(--border)" }}>
+            <div className="grid grid-cols-1 gap-2 pt-1">
+              {[
+                "Spacious Outdoor Lawn",
+                "Seating & Gathering Area",
+                "Parking Information (Confirming)",
+                "Location: Manoharabad, Telangana",
+                "Venue Facilities (Confirming)",
+                "Important Instructions (Shared prior to event)"
+              ].map((item) => (
+                <div key={item} className="flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-semibold border" style={{ background: "var(--bg-soft)", borderColor: "var(--border)" }}>
                   <CheckCircle2 className="h-4 w-4 text-primary-theme shrink-0" />
                   <span>{item}</span>
                 </div>

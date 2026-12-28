@@ -1,9 +1,22 @@
 import React, { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { CheckCircle2, ChevronDown, Mail, MapPin, MessageCircle, Phone, Send } from "lucide-react";
+import {
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  Copy,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Phone,
+  Send
+} from "lucide-react";
 import { useReunion } from "../contexts/ReunionContext";
 import { Reveal } from "../components/MotionPrimitives";
 import VenueMap from "../components/VenueMap";
+
+const ORGANIZER_EMAIL = "reconnect2021@gmail.com";
+const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 
 const FAQS = [
   {
@@ -12,41 +25,89 @@ const FAQS = [
   },
   {
     q: "How do I confirm my attendance?",
-    a: "Use the 'Join ReConnect' or 'I'm Attending' button to submit your RSVP. Your private email and phone number remain confidential."
+    a: "Click 'Join ReConnect' or 'I'm Attending' to submit your RSVP with your name and email. Your private contact details are never displayed publicly."
   },
   {
     q: "Can friends share photos and videos?",
-    a: "Yes! Click 'Share Your Memories' on the Gallery page. Public submissions are reviewed and approved by the organizer before appearing publicly."
+    a: "Yes! Visit the Gallery page and click 'Share Your Memories' to upload photos or videos. Submissions are reviewed by the organizer before going live."
   },
   {
     q: "How do I reach the organizer directly?",
-    a: "You can call or WhatsApp +91 9705149936, or use the contact form below."
+    a: "You can call or WhatsApp +91 9705149936, email reconnect2021@gmail.com, or submit the contact form below."
+  },
+  {
+    q: "Can I bring a guest?",
+    a: "Please reach out to the organizer directly via WhatsApp or email before confirming additional guests so headcount can be planned smoothly."
+  },
+  {
+    q: "What should I bring to the reunion?",
+    a: "Just your energy, great stories, old school photographs if you have them, and comfortable outdoor attire for the farmhouse lawn and bonfire evening."
+  },
+  {
+    q: "How can I submit my memories?",
+    a: "You can share written wishes and memories on the Digital Friendship Wall (/memories) or upload photos & videos in the Gallery (/gallery)."
+  },
+  {
+    q: "Who can access the uploaded photos?",
+    a: "Only organizer-approved photos and videos are displayed on the public Gallery page. Pending submissions stay private in the organizer dashboard."
   }
 ];
 
 export default function ContactPage() {
   const { settings, showToast } = useReunion();
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [copiedEmail, setCopiedEmail] = useState(false);
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
+
+  const displayEmail = settings.organizerEmail || ORGANIZER_EMAIL;
+
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(displayEmail);
+      setCopiedEmail(true);
+      showToast(`Copied ${displayEmail}`);
+      setTimeout(() => setCopiedEmail(false), 2000);
+    } catch {
+      showToast("Please copy the email manually.");
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMsg("");
+    setSent(false);
+    if (!form.name.trim() || !form.email.trim() || !form.message.trim()) {
+      setErrorMsg("Please fill in your name, email address, and message.");
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+      setErrorMsg("Please enter a valid email address.");
+      return;
+    }
+
     setSending(true);
     try {
-      const res = await fetch("/api/contact", {
+      const res = await fetch(`${API_BASE}/api/contact`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form)
       });
+      const ct = res.headers.get("content-type") || "";
+      if (!ct.includes("application/json")) {
+        throw new Error("Contact service is offline right now. Please email reconnect2021@gmail.com or WhatsApp +91 9705149936.");
+      }
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Could not send message.");
       setSent(true);
       setForm({ name: "", email: "", subject: "", message: "" });
       showToast("Message sent to the organizer!");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Failed to send message.");
+      const msg = err instanceof Error ? err.message : "Failed to send message.";
+      setErrorMsg(msg);
+      showToast(msg);
     } finally {
       setSending(false);
     }
@@ -63,7 +124,7 @@ export default function ContactPage() {
             Contact &amp; FAQs
           </h1>
           <p className="mt-2 text-sm sm:text-base" style={{ color: "var(--text-secondary)" }}>
-            Reach the ReConnect-21 organizing team directly via call, WhatsApp, or message.
+            Reach the ReConnect-21 organizing team directly via call, WhatsApp, email, or the message form below.
           </p>
         </div>
       </Reveal>
@@ -75,10 +136,12 @@ export default function ContactPage() {
             href="tel:+919705149936"
             className="theme-surface rounded-3xl p-6 h-full block hover:-translate-y-1 transition-transform"
           >
-            <Phone className="h-6 w-6 text-primary-theme mb-3" />
+            <span className="h-11 w-11 rounded-2xl flex items-center justify-center mb-3" style={{ background: "var(--primary-soft)", color: "var(--primary)" }}>
+              <Phone className="h-5 w-5" />
+            </span>
             <h3 className="font-bold">Call Organizer</h3>
             <p className="text-base font-extrabold text-primary-theme mt-1">+91 9705149936</p>
-            <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>Tap to call</span>
+            <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>Tap to call directly</span>
           </a>
         </Reveal>
 
@@ -89,26 +152,37 @@ export default function ContactPage() {
             rel="noopener noreferrer"
             className="theme-surface rounded-3xl p-6 h-full block hover:-translate-y-1 transition-transform"
           >
-            <MessageCircle className="h-6 w-6 text-emerald-600 mb-3" />
-            <h3 className="font-bold">WhatsApp Chat</h3>
+            <span className="h-11 w-11 rounded-2xl flex items-center justify-center mb-3 bg-emerald-500/15 text-emerald-600">
+              <MessageCircle className="h-5 w-5" />
+            </span>
+            <h3 className="font-bold">WhatsApp Organizer</h3>
             <p className="text-base font-extrabold text-emerald-600 mt-1">+91 9705149936</p>
-            <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>Open WhatsApp</span>
+            <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>Open WhatsApp chat</span>
           </a>
         </Reveal>
 
         <Reveal delay={0.1}>
-          <div className="theme-surface rounded-3xl p-6 h-full">
-            <Mail className="h-6 w-6 text-primary-theme mb-3" />
-            <h3 className="font-bold">Email</h3>
-            <p className="text-sm font-semibold mt-1 break-all" style={{ color: "var(--text-secondary)" }}>
-              {settings.organizerEmail ? (
-                <a href={`mailto:${settings.organizerEmail}`} className="text-primary-theme hover:underline">
-                  {settings.organizerEmail}
-                </a>
-              ) : (
-                "Official email will be configured shortly"
-              )}
-            </p>
+          <div className="theme-surface rounded-3xl p-6 h-full flex flex-col justify-between">
+            <div>
+              <span className="h-11 w-11 rounded-2xl flex items-center justify-center mb-3" style={{ background: "var(--primary-soft)", color: "var(--primary)" }}>
+                <Mail className="h-5 w-5" />
+              </span>
+              <h3 className="font-bold">Email Organizer</h3>
+              <a
+                href={`mailto:${displayEmail}`}
+                className="block text-sm font-extrabold text-primary-theme mt-1 break-all hover:underline"
+              >
+                {displayEmail}
+              </a>
+            </div>
+            <button
+              type="button"
+              onClick={handleCopyEmail}
+              className="mt-3 w-fit inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold btn-outline-theme cursor-pointer"
+            >
+              {copiedEmail ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3 text-primary-theme" />}
+              {copiedEmail ? "Copied!" : "Copy Email"}
+            </button>
           </div>
         </Reveal>
       </div>
@@ -118,18 +192,25 @@ export default function ContactPage() {
         <Reveal>
           <form onSubmit={handleSubmit} className="theme-surface rounded-3xl p-6 sm:p-8 space-y-4 h-full">
             <h2 className="font-editorial text-2xl font-bold">Send a Message</h2>
+
             {sent && (
               <div className="rounded-2xl p-3 text-xs font-semibold flex items-center gap-2" style={{ background: "var(--primary-soft)", color: "var(--primary)" }}>
-                <CheckCircle2 className="h-4 w-4" />
-                Thank you! Your message has been received.
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                Thank you! Your message has been received by the organizer.
               </div>
             )}
+            {errorMsg && (
+              <div className="rounded-2xl p-3 text-xs font-semibold text-rose-600 border border-rose-400/30 bg-rose-500/10">
+                {errorMsg}
+              </div>
+            )}
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <input
                 required
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
-                placeholder="Your name *"
+                placeholder="Full Name *"
                 className="w-full rounded-xl px-4 py-2.5 text-sm border outline-none"
                 style={{ background: "var(--bg-soft)", borderColor: "var(--border)", color: "var(--text)" }}
               />
@@ -138,7 +219,7 @@ export default function ContactPage() {
                 type="email"
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
-                placeholder="Your email *"
+                placeholder="Email Address *"
                 className="w-full rounded-xl px-4 py-2.5 text-sm border outline-none"
                 style={{ background: "var(--bg-soft)", borderColor: "var(--border)", color: "var(--text)" }}
               />
@@ -162,7 +243,7 @@ export default function ContactPage() {
             <button
               type="submit"
               disabled={sending}
-              className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-bold btn-primary-theme cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-bold btn-primary-theme cursor-pointer disabled:opacity-60"
             >
               <Send className="h-4 w-4" />
               {sending ? "Sending..." : "Send Message"}
@@ -177,7 +258,7 @@ export default function ContactPage() {
               <h2 className="font-editorial text-2xl font-bold">Rock View Farm House</h2>
             </div>
             <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
-              Manoharabad, Telangana, India • <code>17.732042, 78.445503</code>
+              Manoharabad, Telangana, India
             </p>
             <VenueMap height={260} />
           </div>

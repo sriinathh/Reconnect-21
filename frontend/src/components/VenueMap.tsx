@@ -1,14 +1,25 @@
-import React from "react";
-import { ExternalLink, Globe, MapPin, Navigation } from "lucide-react";
+import React, { useState } from "react";
+import { Check, Copy, ExternalLink, Globe, MapPin, Navigation } from "lucide-react";
 
 const LAT = 17.732042;
 const LNG = 78.445503;
+const COORDS = `${LAT}, ${LNG}`;
 const OSM_EMBED_URL = `https://www.openstreetmap.org/export/embed.html?bbox=${LNG - 0.015}%2C${LAT - 0.01}%2C${LNG + 0.015}%2C${LAT + 0.01}&layer=mapnik&marker=${LAT}%2C${LNG}`;
 const GOOGLE_DIRECTIONS = "https://www.google.com/maps/dir/?api=1&destination=17.732042%2C78.445503";
 const BING_MAPS = "https://www.bing.com/maps?cp=17.732042~78.445503&lvl=15";
 const VENUE_WEBSITE = "http://www.rockviewfarm.in";
 
 export default function VenueMap({ height = 320 }: { height?: number }) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopyCoords = async () => {
+    try {
+      await navigator.clipboard.writeText(COORDS);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {}
+  };
+
   return (
     <div className="space-y-4">
       <div
@@ -64,8 +75,19 @@ export default function VenueMap({ height = 320 }: { height?: number }) {
           Visit Farmhouse Website
         </a>
       </div>
-      <div className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-        Exact coordinates: <code>{LAT}, {LNG}</code> • Manoharabad, Telangana, India
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]" style={{ color: "var(--text-muted)" }}>
+        <span>
+          Exact coordinates: <code>{COORDS}</code> • Manoharabad, Telangana, India
+        </span>
+        <button
+          type="button"
+          onClick={handleCopyCoords}
+          className="inline-flex items-center gap-1 rounded-full px-3 py-1 font-semibold border cursor-pointer hover:border-emerald-600 transition-colors"
+          style={{ background: "var(--surface)", borderColor: "var(--border)", color: "var(--text)" }}
+        >
+          {copied ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3 text-primary-theme" />}
+          {copied ? "Copied!" : "Copy Coordinates"}
+        </button>
       </div>
     </div>
   );

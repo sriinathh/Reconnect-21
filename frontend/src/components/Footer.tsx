@@ -76,6 +76,12 @@ export default function Footer() {
                 <MapPin className="h-3.5 w-3.5 text-primary-theme shrink-0 mt-0.5" />
                 <span>Rock View Farm House, Manoharabad, Telangana, India</span>
               </div>
+              <a
+                href="mailto:reconnect2021@gmail.com"
+                className="block font-semibold text-primary-theme hover:underline break-all"
+              >
+                reconnect2021@gmail.com
+              </a>
             </div>
             <div className="flex flex-wrap gap-2 pt-2">
               <a

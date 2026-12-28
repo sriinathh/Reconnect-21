@@ -1,9 +1,10 @@
 import React, { useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Camera, ChevronLeft, ChevronRight, Film, Share2, UploadCloud, X } from "lucide-react";
+import { Camera, ChevronLeft, ChevronRight, Copy, Film, Share2, UploadCloud, X } from "lucide-react";
 import { useReunion } from "../contexts/ReunionContext";
 import { Reveal } from "../components/MotionPrimitives";
 
+const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 const ALBUM_CATEGORIES = [
   "all",
   "School Memories",
@@ -24,6 +25,9 @@ export default function GalleryPage() {
 
   const [submitOpen, setSubmitOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
+  const [previewUrls, setPreviewUrls] = useState<{ name: string; url: string; isVideo: boolean }[]>([]);
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [form, setForm] = useState({
     contributor: "",
     caption: "",
@@ -31,6 +35,34 @@ export default function GalleryPage() {
     externalUrl: ""
   });
   const fileRef = useRef<HTMLInputElement>(null);
+
+  const handleFilePick = (fileList: FileList | null) => {
+    if (!fileList || !fileList.length) return;
+    const valid: File[] = [];
+    const previews: { name: string; url: string; isVideo: boolean }[] = [];
+    for (const file of Array.from(fileList)) {
+      if (!file.type.startsWith("image/") && !file.type.startsWith("video/")) {
+        showToast(`Skipped unsupported file: ${file.name}`);
+        continue;
+      }
+      if (file.size > 50 * 1024 * 1024) {
+        showToast(`File too large (max 50 MB): ${file.name}`);
+        continue;
+      }
+      valid.push(file);
+      previews.push({ name: file.name, url: URL.createObjectURL(file), isVideo: file.type.startsWith("video/") });
+    }
+    setSelectedFiles(valid);
+    setPreviewUrls(previews);
+  };
+
+  const handleCopyLink = async (src: string) => {
+    const abs = src.startsWith("http") ? src : `${window.location.origin}${src}`;
+    try {
+      await navigator.clipboard.writeText(abs);
+      showToast("Media link copied!");
+    } catch {}
+  };
 
   const filtered = media.filter((m) => {
     const matchCat =
@@ -49,15 +81,20 @@ export default function GalleryPage() {
       fd.append("caption", form.caption);
       fd.append("category", form.category);
       if (form.externalUrl) fd.append("externalUrl", form.externalUrl);
-      const files = fileRef.current?.files;
-      if (files && files.length) {
-        Array.from(files).forEach((f) => fd.append("files", f));
+      if (selectedFiles.length) {
+        selectedFiles.forEach((f) => fd.append("files", f));
       }
-      const res = await fetch("/api/gallery/submit", { method: "POST", body: fd });
+      const res = await fetch(`${API_BASE}/api/gallery/submit`, { method: "POST", body: fd });
+      const ct = res.headers.get("content-type") || "";
+      if (!ct.includes("application/json")) {
+        throw new Error("Upload service is offline right now. Please connect the backend server.");
+      }
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Submission failed.");
       showToast("Submitted! Your memory will appear after organizer approval.");
       setSubmitOpen(false);
+      setSelectedFiles([]);
+      setPreviewUrls([]);
       setForm({ contributor: "", caption: "", category: "ReConnect-21", externalUrl: "" });
       if (fileRef.current) fileRef.current.value = "";
     } catch (err) {
@@ -203,7 +240,36 @@ export default function GalleryPage() {
                   <option key={c} value={c}>{c}</option>
                 ))}
               </select>
-              <input ref={fileRef} type="file" accept="image/*,video/*" multiple className="w-full text-xs" />
+              <div
+                onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+                onDragLeave={() => setDragOver(false)}
+                onDrop={(e) => { e.preventDefault(); setDragOver(false); handleFilePick(e.dataTransfer.files); }}
+                onClick={() => fileRef.current?.click()}
+                className="rounded-2xl border-2 border-dashed p-5 text-center cursor-pointer transition-colors"
+                style={{
+                  borderColor: dragOver ? "var(--primary)" : "var(--border-strong)",
+                  background: dragOver ? "var(--primary-soft)" : "var(--bg-soft)"
+                }}
+              >
+                <UploadCloud className="h-6 w-6 mx-auto text-primary-theme mb-1" />
+                <div className="text-xs font-bold">Drag &amp; drop photos/videos or click to browse</div>
+                <div className="text-[11px] mt-0.5" style={{ color: "var(--text-muted)" }}>JPG, PNG, WEBP, MP4, WEBM • Max 50 MB each</div>
+                <input ref={fileRef} type="file" accept="image/*,video/*" multiple hidden onChange={(e) => handleFilePick(e.target.files)} />
+              </div>
+
+              {previewUrls.length > 0 && (
+                <div className="grid grid-cols-3 gap-2">
+                  {previewUrls.map((p) => (
+                    <div key={p.url} className="rounded-xl overflow-hidden aspect-square bg-black/10 border" style={{ borderColor: "var(--border)" }}>
+                      {p.isVideo ? (
+                        <video src={p.url} className="w-full h-full object-cover" muted />
+                      ) : (
+                        <img src={p.url} alt={p.name} className="w-full h-full object-cover" />
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
               <input value={form.externalUrl} onChange={(e) => setForm({ ...form, externalUrl: e.target.value })} placeholder="Or paste an external https:// image/video link" className="w-full rounded-xl px-3.5 py-2.5 text-sm border outline-none" style={{ background: "var(--bg-soft)", borderColor: "var(--border)", color: "var(--text)" }} />
               <button type="submit" disabled={submitting} className="w-full rounded-full py-3 text-sm font-bold btn-primary-theme cursor-pointer">
                 {submitting ? "Submitting..." : "Submit for Approval"}
@@ -238,6 +304,13 @@ export default function GalleryPage() {
               )}
               <div className="mt-3 font-bold">{currentLb.title}</div>
               <div className="text-xs text-white/70">{currentLb.subtitle}</div>
+              <button
+                type="button"
+                onClick={() => handleCopyLink(currentLb.src)}
+                className="mt-3 inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold bg-white/15 hover:bg-white/25 cursor-pointer"
+              >
+                <Copy className="h-3.5 w-3.5" /> Copy Image Link
+              </button>
             </div>
           </motion.div>
         )}

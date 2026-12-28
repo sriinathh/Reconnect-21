@@ -1,6 +1,7 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
+import { ArrowUp } from "lucide-react";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import HomePage from "./pages/HomePage";
@@ -32,10 +33,17 @@ function PageTransition({ children }: { children: React.ReactNode }) {
 export default function App() {
   const location = useLocation();
   const { toast } = useReunion();
+  const [showTop, setShowTop] = useState(false);
 
   useEffect(() => {
     if (!location.hash) window.scrollTo({ top: 0, behavior: "smooth" });
   }, [location.pathname, location.hash]);
+
+  useEffect(() => {
+    const onScroll = () => setShowTop(window.scrollY > 400);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -60,6 +68,22 @@ export default function App() {
       </main>
 
       <Footer />
+
+      <AnimatePresence>
+        {showTop && (
+          <motion.button
+            type="button"
+            aria-label="Scroll to top"
+            initial={{ opacity: 0, scale: 0.85 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.85 }}
+            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+            className="fixed bottom-6 right-5 z-40 h-11 w-11 rounded-full flex items-center justify-center btn-primary-theme shadow-xl cursor-pointer"
+          >
+            <ArrowUp className="h-5 w-5" />
+          </motion.button>
+        )}
+      </AnimatePresence>
 
       <AnimatePresence>
         {toast && (
