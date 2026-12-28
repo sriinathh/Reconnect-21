@@ -7,9 +7,15 @@ import type {
   ReunionSettings
 } from "../types/reunion";
 
+const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
+
 async function req<T>(url: string, options: RequestInit = {}): Promise<T> {
-  const res = await fetch(url, options);
-  const data = await res.json().catch(() => ({}));
+  const res = await fetch(`${API_BASE}${url}`, options);
+  const contentType = res.headers.get("content-type") || "";
+  if (!contentType.includes("application/json")) {
+    throw new Error(`Expected JSON from ${url} (received ${contentType || "non-JSON"})`);
+  }
+  const data = await res.json();
   if (!res.ok) {
     throw new Error((data as { error?: string }).error || `Request failed (${res.status})`);
   }

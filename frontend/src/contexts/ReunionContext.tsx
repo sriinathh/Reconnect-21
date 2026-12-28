@@ -136,9 +136,9 @@ export function ReunionProvider({ children }: { children: React.ReactNode }) {
         bingMapsUrl: "https://www.bing.com/maps?cp=17.732042~78.445503&lvl=15",
         venueWebsite: "http://www.rockviewfarm.in"
       });
-      setAttendees(at);
-      setMedia(md);
-      setMemories(mm);
+      setAttendees(Array.isArray(at) ? at : []);
+      setMedia(Array.isArray(md) ? md : []);
+      setMemories(Array.isArray(mm) ? mm : []);
     } catch {
       setBackendOnline(false);
     } finally {
@@ -151,7 +151,8 @@ export function ReunionProvider({ children }: { children: React.ReactNode }) {
   }, [refreshAll]);
 
   // Derived strictly from real database records (never invent fake friends!)
-  const namedAttendees = attendees.filter((a) => a.name && a.name.trim().length > 0);
+  const safeAttendees = Array.isArray(attendees) ? attendees : [];
+  const namedAttendees = safeAttendees.filter((a) => a && a.name && a.name.trim().length > 0);
   const paidAttendees = namedAttendees.filter((a) => a.status === "Paid");
   const expectedCount = Math.max(settings.expectedAttendees || DEFAULT_EXPECTED_FRIENDS, namedAttendees.length);
   const perPerson = settings.contributionPerPerson || DEFAULT_CONTRIBUTION;

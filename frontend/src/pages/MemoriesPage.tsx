@@ -55,7 +55,10 @@ export default function MemoriesPage() {
 
   useEffect(() => {
     fetch("/api/polls")
-      .then((r) => r.json())
+      .then((r) => {
+        const ct = r.headers.get("content-type") || "";
+        return ct.includes("application/json") ? r.json() : [];
+      })
       .then((d) => Array.isArray(d) && setPolls(d))
       .catch(() => {});
   }, []);
