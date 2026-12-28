@@ -8,7 +8,7 @@ import type {
   TimelineItem
 } from "../types/reunion";
 
-const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
+const API_BASE = (import.meta.env.VITE_API_URL || "https://reconnect21-backend.onrender.com").replace(/\/$/, "");
 
 export const apiUrl = (path: string) => {
   if (/^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(path)) return path;
