@@ -1,11 +1,11 @@
 {
   "name": "reconnect21-backend",
   "version": "1.0.0",
-  "description": "ReConnect 2021 Reunion Backend — Media Uploads, Attendee DB & Email Dispatcher (Developed by Srinath)",
+  "description": "ReConnect 2021 Reunion Backend - Developed by Srinath",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "node --watch server.js"
+    "dev": "nodemon server.js"
   },
   "dependencies": {
     "cors": "^2.8.5",

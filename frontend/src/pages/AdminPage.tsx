@@ -14,6 +14,7 @@ import {
   UserPlus,
   X
 } from "lucide-react";
+import { apiUrl } from "../services/api";
 
 interface AdminAttendee {
   id: string;
@@ -137,7 +138,7 @@ export default function AdminPage() {
 
   const authFetch = useCallback(
     async (url: string, opts: RequestInit = {}) => {
-      const res = await fetch(url, {
+      const res = await fetch(apiUrl(url), {
         ...opts,
         headers: { ...(opts.headers || {}), "x-admin-key": adminKey }
       });
@@ -557,7 +558,7 @@ export default function AdminPage() {
           </div>
           <div className="flex items-center gap-4">
             {overview?.settings.upiQrImage ? (
-              <img src={overview.settings.upiQrImage} alt="UPI QR" className="h-24 w-24 rounded-xl object-cover border bg-white" />
+              <img src={apiUrl(overview.settings.upiQrImage)} alt="UPI QR" className="h-24 w-24 rounded-xl object-cover border bg-white" />
             ) : (
               <div className="h-24 w-24 rounded-xl border-2 border-dashed flex items-center justify-center text-[10px] text-center p-2" style={{ borderColor: "var(--border-strong)", color: "var(--text-muted)" }}>
                 No QR uploaded

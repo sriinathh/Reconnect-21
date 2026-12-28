@@ -37,6 +37,7 @@ import { BotanicalLeaf, Reveal } from "../components/MotionPrimitives";
 import ReunionTimeline from "../components/ReunionTimeline";
 import CountdownCard from "../components/CountdownCard";
 import { CalendarModal, VenueModal } from "../components/EventModals";
+import { apiUrl } from "../services/api";
 
 const AVATAR_COLORS = ["#087a45", "#1d4ed8", "#d97706", "#7c3aed", "#dc2626", "#0d9488"];
 const getInitials = (name: string) =>
@@ -175,7 +176,7 @@ export default function HomePage() {
   const [activeFaq, setActiveFaq] = useState<number | null>(0);
 
   useEffect(() => {
-    fetch(`${(import.meta.env.VITE_API_URL || "").replace(/\/$/, "")}/api/polls`)
+    fetch(apiUrl("/api/polls"))
       .then(async (response) => {
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || "Polls are unavailable.");
@@ -197,7 +198,7 @@ export default function HomePage() {
       localStorage.setItem("rc21_voter_token", voterToken);
     }
     try {
-      const response = await fetch(`${(import.meta.env.VITE_API_URL || "").replace(/\/$/, "")}/api/polls/${poll.id}/vote`, {
+      const response = await fetch(apiUrl(`/api/polls/${poll.id}/vote`), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ optionId, voterToken })
@@ -231,7 +232,7 @@ export default function HomePage() {
   };
 
   const shareMemory = async (title: string, src: string) => {
-    const url = src.startsWith("http") ? src : `${window.location.origin}${src}`;
+    const url = apiUrl(src);
     try {
       if (navigator.share) await navigator.share({ title, url });
       else {
@@ -529,8 +530,8 @@ export default function HomePage() {
                   {media.slice(0, 3).map((item) => (
                     <Link key={item.id} to="/gallery" className="group relative aspect-[4/3] overflow-hidden rounded-xl">
                       {item.type === "video"
-                        ? <video src={item.src} className="h-full w-full object-cover" muted preload="metadata" />
-                        : <img src={item.src} alt={item.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />}
+                        ? <video src={apiUrl(item.src)} className="h-full w-full object-cover" muted preload="metadata" />
+                        : <img src={apiUrl(item.src)} alt={item.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />}
                       <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/75 to-transparent px-2 pb-2 pt-5 text-[10px] font-semibold text-white sm:text-xs">{item.title}</span>
                     </Link>
                   ))}
@@ -696,8 +697,8 @@ export default function HomePage() {
                 >
                   <button type="button" onClick={() => setSelectedMemoryId(item.id)} className="group relative block w-full overflow-hidden">
                     {item.type === "video"
-                      ? <video src={item.src} className="aspect-[4/5] w-full object-cover transition-transform duration-500 group-hover:scale-105" muted preload="metadata" />
-                      : <img src={item.src} alt={item.title} loading="lazy" className="aspect-[4/5] w-full object-cover transition-transform duration-500 group-hover:scale-105" />}
+                      ? <video src={apiUrl(item.src)} className="aspect-[4/5] w-full object-cover transition-transform duration-500 group-hover:scale-105" muted preload="metadata" />
+                      : <img src={apiUrl(item.src)} alt={item.title} loading="lazy" className="aspect-[4/5] w-full object-cover transition-transform duration-500 group-hover:scale-105" />}
                     <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-3 pb-3 pt-10 text-left text-xs font-semibold text-white">{item.title}</span>
                   </button>
                   <div className="flex items-center justify-between gap-2 p-3">
@@ -1040,8 +1041,8 @@ export default function HomePage() {
             <motion.div initial={{ scale: 0.96, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.97, opacity: 0 }} onClick={(event) => event.stopPropagation()} className="relative w-full max-w-5xl text-center text-white">
               <button type="button" onClick={() => setSelectedMemoryId(null)} aria-label="Close memory preview" className="absolute -top-12 right-0 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 hover:bg-white/25"><X className="h-5 w-5" /></button>
               {selectedMemory.type === "video"
-                ? <video src={selectedMemory.src} controls autoPlay className="mx-auto max-h-[72vh] max-w-full rounded-2xl bg-black" />
-                : <img src={selectedMemory.src} alt={selectedMemory.title} className="mx-auto max-h-[72vh] max-w-full rounded-2xl object-contain" />}
+                ? <video src={apiUrl(selectedMemory.src)} controls autoPlay className="mx-auto max-h-[72vh] max-w-full rounded-2xl bg-black" />
+                : <img src={apiUrl(selectedMemory.src)} alt={selectedMemory.title} className="mx-auto max-h-[72vh] max-w-full rounded-2xl object-contain" />}
               <h3 className="mt-4 font-editorial text-xl font-bold">{selectedMemory.title}</h3>
               <p className="mt-1 text-xs text-white/65">{selectedMemory.category} · {selectedMemory.subtitle}</p>
               <div className="mt-4 flex flex-wrap justify-center gap-2">

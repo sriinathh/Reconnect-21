@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { CheckCircle2, GraduationCap, Printer, QrCode, Search } from "lucide-react";
 import { Reveal } from "../components/MotionPrimitives";
+import { apiUrl } from "../services/api";
 
 interface VerifiedPass {
   valid: boolean;
@@ -25,7 +26,7 @@ export default function PassPage() {
     setError("");
     setPass(null);
     try {
-      const res = await fetch(`/api/passes/${encodeURIComponent(code.trim().toUpperCase())}`);
+      const res = await fetch(apiUrl(`/api/passes/${encodeURIComponent(code.trim().toUpperCase())}`));
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Pass not found.");
       setPass(data);

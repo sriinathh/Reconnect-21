@@ -14,9 +14,9 @@ import {
 import { useReunion } from "../contexts/ReunionContext";
 import { Reveal } from "../components/MotionPrimitives";
 import VenueMap from "../components/VenueMap";
+import { apiUrl } from "../services/api";
 
 const ORGANIZER_EMAIL = "reconnect2021@gmail.com";
-const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 
 const FAQS = [
   {
@@ -93,7 +93,7 @@ export default function ContactPage() {
 
     setSending(true);
     try {
-      const res = await fetch(`${API_BASE}/api/contact`, {
+      const res = await fetch(apiUrl("/api/contact"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form)

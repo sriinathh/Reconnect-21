@@ -10,8 +10,13 @@ import type {
 
 const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 
+export const apiUrl = (path: string) => {
+  if (/^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(path)) return path;
+  return `${API_BASE}${path.startsWith("/") ? path : `/${path}`}`;
+};
+
 async function req<T>(url: string, options: RequestInit = {}): Promise<T> {
-  const res = await fetch(`${API_BASE}${url}`, options);
+  const res = await fetch(apiUrl(url), options);
   const contentType = res.headers.get("content-type") || "";
   if (!contentType.includes("application/json")) {
     throw new Error(`Expected JSON from ${url} (received ${contentType || "non-JSON"})`);

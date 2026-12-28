@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Check, Coins, Copy, QrCode, ShieldAlert, UserCheck } from "lucide-react";
 import { useReunion } from "../contexts/ReunionContext";
 import { Reveal } from "../components/MotionPrimitives";
+import { apiUrl } from "../services/api";
 
 const fmtINR = (n: number) => `₹${Number(n || 0).toLocaleString("en-IN")}`;
 
@@ -118,7 +119,7 @@ export default function ContributionPage() {
               {/* Show real uploaded organizer QR image only — never generate a fake QR */}
               {settings.upiQrImage ? (
                 <img
-                  src={settings.upiQrImage}
+                  src={apiUrl(settings.upiQrImage)}
                   alt="Official ReConnect-21 UPI QR"
                   className="h-36 w-36 rounded-2xl object-cover border shrink-0 bg-white"
                   style={{ borderColor: "var(--border-strong)" }}

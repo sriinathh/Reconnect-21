@@ -3,8 +3,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Camera, ChevronLeft, ChevronRight, Copy, Film, Maximize, Share2, ThumbsUp, UploadCloud, X } from "lucide-react";
 import { useReunion } from "../contexts/ReunionContext";
 import { Reveal } from "../components/MotionPrimitives";
+import { apiUrl } from "../services/api";
 
-const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 const ALBUM_CATEGORIES = [
   "all",
   "School Memories",
@@ -69,7 +69,7 @@ export default function GalleryPage() {
   };
 
   const handleCopyLink = async (src: string) => {
-    const abs = src.startsWith("http") ? src : `${window.location.origin}${src}`;
+    const abs = apiUrl(src);
     try {
       await navigator.clipboard.writeText(abs);
       showToast("Media link copied!");
@@ -77,7 +77,7 @@ export default function GalleryPage() {
   };
 
   const handleShare = async (item: (typeof media)[number]) => {
-    const url = item.src.startsWith("http") ? item.src : `${window.location.origin}${item.src}`;
+    const url = apiUrl(item.src);
     try {
       if (navigator.share) await navigator.share({ title: item.title, url });
       else {
@@ -97,7 +97,7 @@ export default function GalleryPage() {
         reactionToken = crypto.randomUUID();
         localStorage.setItem("rc21_reaction_token", reactionToken);
       }
-      const res = await fetch(`${API_BASE}/api/media/${id}/like`, {
+      const res = await fetch(apiUrl(`/api/media/${id}/like`), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ reactionToken })
@@ -117,7 +117,7 @@ export default function GalleryPage() {
   const sendGallerySubmission = (formData: FormData) =>
     new Promise<{ error?: string }>((resolve, reject) => {
       const xhr = new XMLHttpRequest();
-      xhr.open("POST", `${API_BASE}/api/gallery/submit`);
+      xhr.open("POST", apiUrl("/api/gallery/submit"));
       xhr.upload.onprogress = (event) => {
         if (event.lengthComputable) setUploadProgress(Math.round((event.loaded / event.total) * 100));
       };
@@ -260,7 +260,7 @@ export default function GalleryPage() {
               <button type="button" onClick={() => setLightboxIdx(idx)} className="w-full text-left cursor-zoom-in">
                 {item.type === "video" ? (
                   <div className="relative bg-black">
-                    <video src={item.src} className="w-full max-h-[380px] object-cover" muted preload="metadata" />
+                    <video src={apiUrl(item.src)} className="w-full max-h-[380px] object-cover" muted preload="metadata" />
                     <span className="absolute inset-0 flex items-center justify-center">
                       <span className="h-12 w-12 rounded-full bg-white/85 text-[#064e36] flex items-center justify-center shadow-lg">
                         <Film className="h-5 w-5" />
@@ -269,7 +269,7 @@ export default function GalleryPage() {
                   </div>
                 ) : (
                   <img
-                    src={item.src}
+                    src={apiUrl(item.src)}
                     alt={item.title}
                     loading="lazy"
                     className="w-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
@@ -401,9 +401,9 @@ export default function GalleryPage() {
                 </>
               )}
               {currentLb.type === "video" ? (
-                <video src={currentLb.src} controls autoPlay className="w-full max-h-[74vh] rounded-2xl bg-black" />
+                <video src={apiUrl(currentLb.src)} controls autoPlay className="w-full max-h-[74vh] rounded-2xl bg-black" />
               ) : (
-                <img src={currentLb.src} alt={currentLb.title} className="max-h-[74vh] mx-auto rounded-2xl" />
+                <img src={apiUrl(currentLb.src)} alt={currentLb.title} className="max-h-[74vh] mx-auto rounded-2xl" />
               )}
               <div className="mt-3 font-bold">{currentLb.title}</div>
               <div className="text-xs text-white/70">{currentLb.subtitle}</div>

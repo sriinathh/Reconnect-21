@@ -4,6 +4,7 @@ import { Link, useLocation } from "react-router-dom";
 import heroReunionImg from "../assets/hero-reunion.jpg";
 import { useReunion } from "../contexts/ReunionContext";
 import { Reveal } from "../components/MotionPrimitives";
+import { apiUrl } from "../services/api";
 
 interface PollOption {
   id: string;
@@ -70,7 +71,7 @@ export default function MemoriesPage() {
   })();
 
   useEffect(() => {
-    fetch("/api/polls")
+    fetch(apiUrl("/api/polls"))
       .then((r) => {
         const ct = r.headers.get("content-type") || "";
         return ct.includes("application/json") ? r.json() : [];
@@ -96,7 +97,7 @@ export default function MemoriesPage() {
       return;
     }
     try {
-      const res = await fetch(`/api/polls/${pollId}/vote`, {
+      const res = await fetch(apiUrl(`/api/polls/${pollId}/vote`), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ optionId, voterToken })
@@ -196,7 +197,7 @@ export default function MemoriesPage() {
               <Sparkles className="h-4 w-4" /> Memory of the Day
             </div>
             <div className="rounded-2xl overflow-hidden aspect-[16/10] bg-black/10">
-              <img src={memoryOfDay ? memoryOfDay.src : heroReunionImg} alt={memoryOfDay ? memoryOfDay.title : "Class of 2021 sunset"} className="w-full h-full object-cover" />
+              <img src={memoryOfDay ? apiUrl(memoryOfDay.src) : heroReunionImg} alt={memoryOfDay ? memoryOfDay.title : "Class of 2021 sunset"} className="w-full h-full object-cover" />
             </div>
             <div>
               <div className="font-bold">{memoryOfDay ? memoryOfDay.title : "Class of 2021 — Back Together Soon"}</div>
