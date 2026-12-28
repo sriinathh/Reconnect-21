@@ -10,6 +10,12 @@ interface ThemeOption {
 
 export const THEME_OPTIONS: ThemeOption[] = [
   {
+    id: "modern-blue",
+    label: "Royal Blue",
+    description: "Navy, indigo & cyan glass",
+    swatches: ["#f5f8ff", "#2455d6", "#0ea5d8"]
+  },
+  {
     id: "light-nature",
     label: "Light Nature",
     description: "Warm white, emerald & gold",
@@ -32,12 +38,6 @@ export const THEME_OPTIONS: ThemeOption[] = [
     label: "Purple Glow",
     description: "Charcoal, violet & neon",
     swatches: ["#110b1f", "#a855f7", "#e879f9"]
-  },
-  {
-    id: "modern-blue",
-    label: "Modern Blue",
-    description: "Crisp white, royal & cyan",
-    swatches: ["#f6f9ff", "#1d4ed8", "#06b6d4"]
   }
 ];
 
@@ -47,19 +47,19 @@ interface ThemeContextValue {
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
-  theme: "light-nature",
+  theme: "modern-blue",
   setTheme: () => {}
 });
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<ThemeId>(() => {
-    const saved = localStorage.getItem("reconnect21_theme") as ThemeId | null;
-    return THEME_OPTIONS.some((t) => t.id === saved) ? (saved as ThemeId) : "light-nature";
+    const saved = localStorage.getItem("reconnect21_theme_v2") as ThemeId | null;
+    return THEME_OPTIONS.some((t) => t.id === saved) ? (saved as ThemeId) : "modern-blue";
   });
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
-    localStorage.setItem("reconnect21_theme", theme);
+    localStorage.setItem("reconnect21_theme_v2", theme);
   }, [theme]);
 
   return (

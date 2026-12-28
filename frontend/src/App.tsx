@@ -1,21 +1,38 @@
-import React, { useEffect, useState } from "react";
+import React, { Suspense, lazy, useEffect, useState } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUp } from "lucide-react";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
-import HomePage from "./pages/HomePage";
-import EventPage from "./pages/EventPage";
-import AttendeesPage from "./pages/AttendeesPage";
-import ContributionPage from "./pages/ContributionPage";
-import GalleryPage from "./pages/GalleryPage";
-import MemoriesPage from "./pages/MemoriesPage";
-import VenuePage from "./pages/VenuePage";
-import RsvpPage from "./pages/RsvpPage";
-import ContactPage from "./pages/ContactPage";
-import PassPage from "./pages/PassPage";
-import AdminPage from "./pages/AdminPage";
 import { useReunion } from "./contexts/ReunionContext";
+
+// Route-level code splitting for fast mobile loading
+const HomePage = lazy(() => import("./pages/HomePage"));
+const EventPage = lazy(() => import("./pages/EventPage"));
+const AttendeesPage = lazy(() => import("./pages/AttendeesPage"));
+const ContributionPage = lazy(() => import("./pages/ContributionPage"));
+const GalleryPage = lazy(() => import("./pages/GalleryPage"));
+const MemoriesPage = lazy(() => import("./pages/MemoriesPage"));
+const VenuePage = lazy(() => import("./pages/VenuePage"));
+const RsvpPage = lazy(() => import("./pages/RsvpPage"));
+const ContactPage = lazy(() => import("./pages/ContactPage"));
+const PassPage = lazy(() => import("./pages/PassPage"));
+const AdminPage = lazy(() => import("./pages/AdminPage"));
+
+const PAGE_TITLES: Record<string, string> = {
+  "/": "ReConnect-21 — Once Classmates, Forever Connected.",
+  "/event": "Event Plan & Countdown | ReConnect-21",
+  "/friends": "Friends Directory | ReConnect-21",
+  "/attendees": "Friends Directory | ReConnect-21",
+  "/memories": "Memories & Friendship Hub | ReConnect-21",
+  "/gallery": "Photos & Videos Gallery | ReConnect-21",
+  "/venue": "Rock View Farm House | ReConnect-21",
+  "/rsvp": "Confirm Attendance | ReConnect-21",
+  "/contribution": "Contribution Details | ReConnect-21",
+  "/contact": "Contact & FAQs | ReConnect-21",
+  "/pass": "Digital Reunion Pass | ReConnect-21",
+  "/admin": "Organizer Admin | ReConnect-21"
+};
 
 function PageTransition({ children }: { children: React.ReactNode }) {
   return (
@@ -23,10 +40,22 @@ function PageTransition({ children }: { children: React.ReactNode }) {
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -6 }}
-      transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
     >
       {children}
     </motion.div>
+  );
+}
+
+function PageLoader() {
+  return (
+    <div className="min-h-[60vh] flex items-center justify-center pt-28">
+      <div
+        className="h-10 w-10 rounded-full border-4 border-t-transparent animate-spin"
+        style={{ borderColor: "var(--primary-soft)", borderTopColor: "var(--primary)" }}
+        aria-label="Loading page"
+      />
+    </div>
   );
 }
 
@@ -36,6 +65,7 @@ export default function App() {
   const [showTop, setShowTop] = useState(false);
 
   useEffect(() => {
+    document.title = PAGE_TITLES[location.pathname] || PAGE_TITLES["/"];
     if (!location.hash) window.scrollTo({ top: 0, behavior: "smooth" });
   }, [location.pathname, location.hash]);
 
@@ -50,21 +80,23 @@ export default function App() {
       <Navbar />
 
       <main className="flex-1">
-        <Routes location={location} key={location.pathname}>
-          <Route path="/" element={<PageTransition><HomePage /></PageTransition>} />
-          <Route path="/event" element={<PageTransition><EventPage /></PageTransition>} />
-          <Route path="/friends" element={<PageTransition><AttendeesPage /></PageTransition>} />
-          <Route path="/attendees" element={<PageTransition><AttendeesPage /></PageTransition>} />
-          <Route path="/memories" element={<PageTransition><MemoriesPage /></PageTransition>} />
-          <Route path="/gallery" element={<PageTransition><GalleryPage /></PageTransition>} />
-          <Route path="/venue" element={<PageTransition><VenuePage /></PageTransition>} />
-          <Route path="/rsvp" element={<PageTransition><RsvpPage /></PageTransition>} />
-          <Route path="/contribution" element={<PageTransition><ContributionPage /></PageTransition>} />
-          <Route path="/contact" element={<PageTransition><ContactPage /></PageTransition>} />
-          <Route path="/pass" element={<PageTransition><PassPage /></PageTransition>} />
-          <Route path="/admin" element={<PageTransition><AdminPage /></PageTransition>} />
-          <Route path="*" element={<PageTransition><HomePage /></PageTransition>} />
-        </Routes>
+        <Suspense fallback={<PageLoader />}>
+          <Routes location={location} key={location.pathname}>
+            <Route path="/" element={<PageTransition><HomePage /></PageTransition>} />
+            <Route path="/event" element={<PageTransition><EventPage /></PageTransition>} />
+            <Route path="/friends" element={<PageTransition><AttendeesPage /></PageTransition>} />
+            <Route path="/attendees" element={<PageTransition><AttendeesPage /></PageTransition>} />
+            <Route path="/memories" element={<PageTransition><MemoriesPage /></PageTransition>} />
+            <Route path="/gallery" element={<PageTransition><GalleryPage /></PageTransition>} />
+            <Route path="/venue" element={<PageTransition><VenuePage /></PageTransition>} />
+            <Route path="/rsvp" element={<PageTransition><RsvpPage /></PageTransition>} />
+            <Route path="/contribution" element={<PageTransition><ContributionPage /></PageTransition>} />
+            <Route path="/contact" element={<PageTransition><ContactPage /></PageTransition>} />
+            <Route path="/pass" element={<PageTransition><PassPage /></PageTransition>} />
+            <Route path="/admin" element={<PageTransition><AdminPage /></PageTransition>} />
+            <Route path="*" element={<PageTransition><HomePage /></PageTransition>} />
+          </Routes>
+        </Suspense>
       </main>
 
       <Footer />
@@ -91,6 +123,8 @@ export default function App() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 16 }}
+            role="status"
+            aria-live="polite"
             className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 rounded-full px-5 py-3 text-xs sm:text-sm font-semibold shadow-xl border"
             style={{
               background: "var(--surface-elevated)",

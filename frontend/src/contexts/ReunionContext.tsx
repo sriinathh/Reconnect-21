@@ -39,7 +39,7 @@ export const DEFAULT_SETTINGS: ReunionSettings = {
   upiNote:
     "After completing your payment, please share your payment reference with the organizer. Your payment will be manually verified.",
   upiQrImage: "",
-  organizerEmail: "",
+  organizerEmail: "reconnect2021@gmail.com",
   organizerPhone: "",
   driveLink: "",
   facilities: ["Spacious Lawn", "Food & Dining", "Parking Available", "Outdoor Seating", "Entertainment Space"]
@@ -134,7 +134,11 @@ export function ReunionProvider({ children }: { children: React.ReactNode }) {
         longitude: 78.445503,
         googleMapsUrl: "https://www.google.com/maps/dir/?api=1&destination=17.732042%2C78.445503",
         bingMapsUrl: "https://www.bing.com/maps?cp=17.732042~78.445503&lvl=15",
-        venueWebsite: "http://www.rockviewfarm.in"
+        venueWebsite: "http://www.rockviewfarm.in",
+        organizerEmail:
+          st.organizerEmail && st.organizerEmail !== "organizer@example.com"
+            ? st.organizerEmail
+            : "reconnect2021@gmail.com"
       });
       setAttendees(Array.isArray(at) ? at : []);
       setMedia(Array.isArray(md) ? md : []);

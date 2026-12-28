@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   CheckCircle2,
   Download,
+  Eye,
   FileText,
   Lock,
   LogOut,
@@ -10,7 +11,8 @@ import {
   Search,
   Trash2,
   Upload,
-  UserPlus
+  UserPlus,
+  X
 } from "lucide-react";
 
 interface AdminAttendee {
@@ -103,6 +105,7 @@ export default function AdminPage() {
   const [search, setSearch] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [msg, setMsg] = useState("");
+  const [emailPreviewHtml, setEmailPreviewHtml] = useState<string | null>(null);
 
   const [newFriend, setNewFriend] = useState({ name: "", email: "", phone: "" });
   const [upiId, setUpiId] = useState("");
@@ -200,6 +203,39 @@ export default function AdminPage() {
     await authFetch(`/api/admin/attendees/${att.id}`, { method: "DELETE" });
     setMsg(`Removed ${att.name}.`);
     loadAdmin();
+  };
+
+  const handlePreviewInvite = async (att: AdminAttendee) => {
+    try {
+      const res = await authFetch(`/api/admin/invitations/${att.id}/preview`);
+      const ct = res.headers.get("content-type") || "";
+      if (!ct.includes("application/json")) {
+        return setMsg("Backend route not loaded yet — please restart your backend server (Ctrl+C then npm start in web/backend).");
+      }
+      const data = await res.json();
+      if (!res.ok) return setMsg(data.error || "Could not preview invitation.");
+      setEmailPreviewHtml(data.html);
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : "Could not preview invitation.");
+    }
+  };
+
+  const handleDownloadInvitePdf = async (att: AdminAttendee) => {
+    try {
+      const res = await authFetch(`/api/admin/invitations/${att.id}/pdf`);
+      if (!res.ok) {
+        return setMsg("Invitation PDF route not loaded yet — please restart your backend server (Ctrl+C then npm start in web/backend).");
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `ReConnect21-Invite-${att.name}.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : "Could not download Invitation PDF.");
+    }
   };
 
   const handleDownloadPdf = async (att: AdminAttendee) => {
@@ -522,10 +558,16 @@ export default function AdminPage() {
                       <option value="Paid">Paid (Verified)</option>
                     </select>
                   </td>
-                  <td className="py-2.5 px-2 flex items-center gap-2">
+                  <td className="py-2.5 px-2 flex flex-wrap items-center gap-1.5">
+                    <button onClick={() => handlePreviewInvite(a)} title="Preview Invitation Email" className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold btn-outline-theme cursor-pointer">
+                      <Eye className="h-3 w-3" /> Email
+                    </button>
+                    <button onClick={() => handleDownloadInvitePdf(a)} title="Download Personalized Invitation PDF" className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold btn-outline-theme cursor-pointer">
+                      <FileText className="h-3 w-3" /> Invite PDF
+                    </button>
                     {a.status === "Paid" && (
-                      <button onClick={() => handleDownloadPdf(a)} title="Download PDF Receipt" className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold btn-outline-theme cursor-pointer">
-                        <FileText className="h-3 w-3" /> PDF
+                      <button onClick={() => handleDownloadPdf(a)} title="Download Paid Receipt PDF" className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold btn-primary-theme cursor-pointer">
+                        <FileText className="h-3 w-3" /> Receipt
                       </button>
                     )}
                     <button onClick={() => handleDelete(a)} title="Delete" className="text-rose-500 cursor-pointer p-1">
@@ -613,6 +655,36 @@ export default function AdminPage() {
               <span style={{ color: "var(--text-muted)" }}>{l.sentCount}/{l.total} sent • {l.mode}</span>
             </div>
           ))}
+        </div>
+      )}
+      {/* Email Preview Modal */}
+      {emailPreviewHtml && (
+        <div
+          onClick={() => setEmailPreviewHtml(null)}
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="theme-surface-elevated w-full max-w-2xl rounded-3xl p-4 sm:p-6 relative max-h-[90vh] flex flex-col"
+          >
+            <div className="flex items-center justify-between mb-3">
+              <strong className="text-sm">Mobile-Safe Invitation Email Preview</strong>
+              <button
+                type="button"
+                onClick={() => setEmailPreviewHtml(null)}
+                className="h-8 w-8 rounded-full border flex items-center justify-center cursor-pointer"
+                style={{ borderColor: "var(--border)" }}
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <iframe
+              title="Invitation Email Preview"
+              srcDoc={emailPreviewHtml}
+              className="w-full flex-1 min-h-[520px] rounded-2xl border bg-white"
+              style={{ borderColor: "var(--border)" }}
+            />
+          </div>
         </div>
       )}
     </div>

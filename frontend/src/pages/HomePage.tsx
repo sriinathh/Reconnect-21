@@ -92,7 +92,7 @@ const JOURNEY = [
 ];
 
 export default function HomePage() {
-  const { settings, namedAttendees, media } = useReunion();
+  const { settings, namedAttendees, media, memories } = useReunion();
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [venueOpen, setVenueOpen] = useState(false);
 
@@ -151,7 +151,7 @@ export default function HomePage() {
                 className="font-editorial text-5xl sm:text-6xl lg:text-[68px] font-bold leading-[1.02] tracking-tight"
                 style={{ color: "var(--text)" }}
               >
-                ReConnect<span className="text-primary-theme">-21</span>
+                ReConnect<span className="text-gradient-brand">-21</span>
               </motion.h1>
 
               <motion.p
@@ -516,6 +516,57 @@ export default function HomePage() {
             </div>
           </Reveal>
         </div>
+      </section>
+
+      {/* =====================================================
+          FRIENDSHIP WALL / TESTIMONIALS PREVIEW
+          ===================================================== */}
+      <section className="mx-auto max-w-[1220px] px-4 sm:px-6 mt-6">
+        <Reveal>
+          <div className="theme-surface rounded-3xl p-6 sm:p-8">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-primary-theme">
+                  Friendship Wall
+                </span>
+                <h2 className="font-editorial text-2xl sm:text-3xl font-bold">
+                  Wishes &amp; Memories From the Batch
+                </h2>
+              </div>
+              <Link
+                to="/memories"
+                className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold btn-outline-theme"
+              >
+                Open Friendship Wall <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {(memories.length > 0 ? memories.slice(0, 3) : [
+                {
+                  id: "intro-1",
+                  author: "ReConnect-21",
+                  tag: "Class of 2021",
+                  message: "Different journeys, countless memories, one friendship. Leave your note on the Friendship Wall!",
+                  time: "Featured"
+                }
+              ]).map((m) => (
+                <div
+                  key={m.id}
+                  className="rounded-2xl p-5 border flex flex-col justify-between gap-3"
+                  style={{ background: "var(--bg-soft)", borderColor: "var(--border)" }}
+                >
+                  <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                    &ldquo;{m.message}&rdquo;
+                  </p>
+                  <div className="flex items-center justify-between text-xs pt-2 border-t" style={{ borderColor: "var(--border)" }}>
+                    <strong style={{ color: "var(--text)" }}>{m.author}</strong>
+                    <span className="text-[11px] font-semibold text-primary-theme">{m.tag}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </Reveal>
       </section>
 
       {/* Modals */}

@@ -23,9 +23,11 @@
     "upiId": "yourname@upi",
     "upiNote": "Pay ₹1,500 and include your name in the payment note. Organizer will verify credit manually.",
     "upiQrImage": "",
-    "organizerEmail": "organizer@example.com",
+    "organizerEmail": "reconnect2021@gmail.com",
     "organizerPhone": "+91 98765 43210",
+    "whatsappUrl": "https://wa.me/919705149936",
     "driveLink": "https://drive.google.com",
+    "postEventMode": false,
     "facilities": [
       "Spacious Lawn",
       "Food & Dining",
@@ -297,19 +299,20 @@
       "notes": ""
     },
     {
-      "id": "att-1798444775543",
+      "id": "att-1798447985557",
       "serial": 21,
+      "passCode": "RC21-29217C",
       "name": "srinath",
       "email": "psrinath821@gmail.com",
-      "phone": "",
+      "phone": "9705149936",
       "contribution": 1500,
       "status": "Paid",
       "invitationStatus": "Sent",
       "dateReceived": "2026-12-28",
       "utr": "",
       "notes": "",
-      "createdAt": "2026-12-28T07:59:35.544Z",
-      "receiptFile": "RC21-021-att-1798444775543.pdf"
+      "createdAt": "2026-12-28T08:53:05.558Z",
+      "receiptFile": "RC21-021-att-1798447985557.pdf"
     }
   ],
   "memories": [
@@ -331,6 +334,94 @@
     }
   ],
   "emailLogs": [
+    {
+      "id": "mail-1798448006519",
+      "template": "invite",
+      "subject": "You're Invited! ❤️ ReConnect-21 Friends Meetup | 17 January 2027",
+      "mode": "SMTP Live",
+      "total": 1,
+      "sentCount": 1,
+      "failedCount": 0,
+      "skippedCount": 0,
+      "createdAt": "2026-12-28T08:53:26.519Z"
+    },
+    {
+      "id": "mail-1798447953666",
+      "template": "invite",
+      "subject": "You're Invited! ❤️ ReConnect-21 Friends Meetup | 17 January 2027",
+      "mode": "SMTP Live",
+      "total": 1,
+      "sentCount": 0,
+      "failedCount": 0,
+      "skippedCount": 1,
+      "createdAt": "2026-12-28T08:52:33.666Z"
+    },
+    {
+      "id": "mail-1798447951193",
+      "template": "invite",
+      "subject": "You're Invited! ❤️ ReConnect-21 Friends Meetup | 17 January 2027",
+      "mode": "SMTP Live",
+      "total": 1,
+      "sentCount": 0,
+      "failedCount": 0,
+      "skippedCount": 1,
+      "createdAt": "2026-12-28T08:52:31.194Z"
+    },
+    {
+      "id": "mail-1798447940115",
+      "template": "invite",
+      "subject": "You're Invited! ❤️ ReConnect-21 Friends Meetup | 17 January 2027",
+      "mode": "SMTP Live",
+      "total": 1,
+      "sentCount": 0,
+      "failedCount": 0,
+      "skippedCount": 1,
+      "createdAt": "2026-12-28T08:52:20.116Z"
+    },
+    {
+      "id": "mail-1798447845830",
+      "template": "invite",
+      "subject": "You're Invited! ❤️ ReConnect-21 Friends Meetup | 17 January 2027",
+      "mode": "SMTP Live",
+      "total": 1,
+      "sentCount": 0,
+      "failedCount": 0,
+      "skippedCount": 1,
+      "createdAt": "2026-12-28T08:50:45.830Z"
+    },
+    {
+      "id": "mail-1798447844843",
+      "template": "invite",
+      "subject": "You're Invited! ❤️ ReConnect-21 Friends Meetup | 17 January 2027",
+      "mode": "SMTP Live",
+      "total": 1,
+      "sentCount": 0,
+      "failedCount": 0,
+      "skippedCount": 1,
+      "createdAt": "2026-12-28T08:50:44.844Z"
+    },
+    {
+      "id": "mail-1798447791908",
+      "template": "invite",
+      "subject": "You're Invited! ❤️ ReConnect-21 Friends Meetup | 17 January 2027",
+      "mode": "SMTP Live",
+      "total": 1,
+      "sentCount": 0,
+      "failedCount": 0,
+      "skippedCount": 1,
+      "createdAt": "2026-12-28T08:49:51.908Z"
+    },
+    {
+      "id": "mail-1798447789378",
+      "template": "invite",
+      "subject": "You're Invited! ❤️ ReConnect-21 Friends Meetup | 17 January 2027",
+      "mode": "SMTP Live",
+      "total": 1,
+      "sentCount": 0,
+      "failedCount": 0,
+      "skippedCount": 1,
+      "createdAt": "2026-12-28T08:49:49.379Z"
+    },
     {
       "id": "mail-1798444937673",
       "template": "invite",
@@ -578,6 +669,112 @@
       "name": "srinath",
       "filename": "RC21-021-att-1798444775543.pdf",
       "createdAt": "2026-12-28T07:59:46.218Z"
+    },
+    {
+      "receiptNo": "RC21-021",
+      "attendeeId": "att-1798447985557",
+      "name": "srinath",
+      "filename": "RC21-021-att-1798447985557.pdf",
+      "createdAt": "2026-12-28T08:53:13.163Z"
+    }
+  ],
+  "contacts": [],
+  "polls": [
+    {
+      "id": "poll-music",
+      "question": "What music vibe should kick off our Bonfire Night?",
+      "options": [
+        {
+          "id": "o1",
+          "label": "Classic 2010s Bollywood & Tollywood",
+          "votes": 0
+        },
+        {
+          "id": "o2",
+          "label": "Acoustic Live Sing-Along",
+          "votes": 0
+        },
+        {
+          "id": "o3",
+          "label": "High-Energy DJ Dance Mix",
+          "votes": 0
+        }
+      ],
+      "voters": []
+    }
+  ],
+  "schedule": [
+    {
+      "id": "t1",
+      "title": "Friends Arrival",
+      "timeLabel": "TBD",
+      "description": "Tentative schedule — times will be confirmed by the organizer.",
+      "icon": "arrival",
+      "accent": "#087a45"
+    },
+    {
+      "id": "t2",
+      "title": "Welcome & Breakfast",
+      "timeLabel": "TBD",
+      "description": "Tentative schedule — times will be confirmed by the organizer.",
+      "icon": "breakfast",
+      "accent": "#d97706"
+    },
+    {
+      "id": "t3",
+      "title": "Icebreakers",
+      "timeLabel": "TBD",
+      "description": "Tentative schedule — times will be confirmed by the organizer.",
+      "icon": "intro",
+      "accent": "#0ea5e9"
+    },
+    {
+      "id": "t4",
+      "title": "Games & Activities",
+      "timeLabel": "TBD",
+      "description": "Tentative schedule — times will be confirmed by the organizer.",
+      "icon": "games",
+      "accent": "#16a34a"
+    },
+    {
+      "id": "t5",
+      "title": "Lunch Together",
+      "timeLabel": "TBD",
+      "description": "Tentative schedule — times will be confirmed by the organizer.",
+      "icon": "lunch",
+      "accent": "#ea580c"
+    },
+    {
+      "id": "t6",
+      "title": "Music & Fun",
+      "timeLabel": "TBD",
+      "description": "Tentative schedule — times will be confirmed by the organizer.",
+      "icon": "music",
+      "accent": "#7c3aed"
+    },
+    {
+      "id": "t7",
+      "title": "Group Photos",
+      "timeLabel": "TBD",
+      "description": "Tentative schedule — times will be confirmed by the organizer.",
+      "icon": "photos",
+      "accent": "#2563eb"
+    },
+    {
+      "id": "t8",
+      "title": "Evening Snacks",
+      "timeLabel": "TBD",
+      "description": "Tentative schedule — times will be confirmed by the organizer.",
+      "icon": "snacks",
+      "accent": "#d9b65d"
+    },
+    {
+      "id": "t9",
+      "title": "Bonfire & Hangout",
+      "timeLabel": "TBD",
+      "description": "Tentative schedule — times will be confirmed by the organizer.",
+      "icon": "bonfire",
+      "accent": "#dc2626"
     }
   ]
 }

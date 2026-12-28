@@ -1,10 +1,12 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { CheckCircle2, Search, UserPlus, Users } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { CheckCircle2, GraduationCap, Search, UserPlus, Users, X } from "lucide-react";
 import { useReunion } from "../contexts/ReunionContext";
 import { Reveal } from "../components/MotionPrimitives";
+import type { Attendee } from "../types/reunion";
 
-const AVATAR_COLORS = ["#087a45", "#1d4ed8", "#d97706", "#7c3aed", "#dc2626", "#0d9488"];
+const AVATAR_COLORS = ["#2455d6", "#6757e8", "#0ea5d8", "#087a45", "#142b59", "#4f46e5"];
 const getInitials = (name: string) =>
   name
     .trim()
@@ -17,12 +19,22 @@ export default function AttendeesPage() {
   const { namedAttendees } = useReunion();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "confirmed">("all");
+  const [sort, setSort] = useState<"az" | "za" | "recent">("az");
+  const [selected, setSelected] = useState<Attendee | null>(null);
 
-  const filtered = namedAttendees.filter((a) => {
-    const matchName = a.name.toLowerCase().includes(query.toLowerCase());
-    const matchStatus = filter === "all" || a.status === "Paid";
-    return matchName && matchStatus;
-  });
+  const confirmedCount = namedAttendees.filter((a) => a.status === "Paid").length;
+
+  const filtered = namedAttendees
+    .filter((a) => {
+      const matchName = a.name.toLowerCase().includes(query.toLowerCase());
+      const matchStatus = filter === "all" || a.status === "Paid";
+      return matchName && matchStatus;
+    })
+    .sort((a, b) => {
+      if (sort === "za") return b.name.localeCompare(a.name);
+      if (sort === "recent") return Number(b.serial || 0) - Number(a.serial || 0);
+      return a.name.localeCompare(b.name);
+    });
 
   return (
     <div className="pt-28 pb-12 mx-auto max-w-[1220px] px-4 sm:px-6 space-y-8">
@@ -49,20 +61,39 @@ export default function AttendeesPage() {
         </div>
       </Reveal>
 
-      {/* Search & Filter */}
-      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+      {/* Compact Attendance Pills */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 max-w-xl">
+        <div className="theme-surface rounded-2xl p-4">
+          <div className="text-[11px] font-semibold" style={{ color: "var(--text-muted)" }}>Listed Classmates</div>
+          <div className="text-2xl font-extrabold text-primary-theme mt-0.5">{namedAttendees.length}</div>
+        </div>
+        <div className="theme-surface rounded-2xl p-4">
+          <div className="text-[11px] font-semibold" style={{ color: "var(--text-muted)" }}>Confirmed</div>
+          <div className="text-2xl font-extrabold text-primary-theme mt-0.5">{confirmedCount}</div>
+        </div>
+        <div className="theme-surface rounded-2xl p-4 col-span-2 sm:col-span-1">
+          <div className="text-[11px] font-semibold" style={{ color: "var(--text-muted)" }}>Pending RSVP</div>
+          <div className="text-2xl font-extrabold mt-0.5" style={{ color: "var(--text)" }}>
+            {Math.max(0, namedAttendees.length - confirmedCount)}
+          </div>
+        </div>
+      </div>
+
+      {/* Search, Filter & Sort */}
+      <div className="flex flex-col md:flex-row md:items-center gap-3">
         <div className="relative flex-1 max-w-md">
           <Search className="h-4 w-4 absolute left-4 top-1/2 -translate-y-1/2" style={{ color: "var(--text-muted)" }} />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search friends by name..."
+            placeholder="Search classmates by name..."
             className="w-full rounded-full pl-11 pr-4 py-3 text-sm border outline-none"
             style={{ background: "var(--surface)", borderColor: "var(--border)", color: "var(--text)" }}
           />
         </div>
-        <div className="flex gap-2">
+
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setFilter("all")}
@@ -87,16 +118,32 @@ export default function AttendeesPage() {
           >
             Confirmed
           </button>
+          <select
+            aria-label="Sort classmates"
+            value={sort}
+            onChange={(e) => setSort(e.target.value as "az" | "za" | "recent")}
+            className="rounded-full px-4 py-2 text-xs font-bold border outline-none cursor-pointer"
+            style={{ background: "var(--surface)", borderColor: "var(--border)", color: "var(--text)" }}
+          >
+            <option value="az">Sort: A → Z</option>
+            <option value="za">Sort: Z → A</option>
+            <option value="recent">Recently Joined</option>
+          </select>
         </div>
       </div>
 
       {filtered.length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {filtered.map((a, idx) => (
-            <div key={a.id} className="theme-surface rounded-2xl p-4 flex items-center justify-between gap-3">
+            <button
+              key={a.id}
+              type="button"
+              onClick={() => setSelected(a)}
+              className="theme-surface rounded-2xl p-4 flex items-center justify-between gap-3 text-left cursor-pointer hover:-translate-y-1 transition-transform"
+            >
               <div className="flex items-center gap-3 min-w-0">
                 <div
-                  className="h-12 w-12 rounded-full flex items-center justify-center text-sm font-bold text-white shrink-0"
+                  className="h-12 w-12 rounded-full flex items-center justify-center text-sm font-bold text-white shrink-0 shadow-xs"
                   style={{ backgroundColor: AVATAR_COLORS[idx % AVATAR_COLORS.length] }}
                 >
                   {getInitials(a.name)}
@@ -115,7 +162,7 @@ export default function AttendeesPage() {
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 {a.status === "Paid" ? "Confirmed" : "Joined"}
               </span>
-            </div>
+            </button>
           ))}
         </div>
       ) : (
@@ -129,6 +176,54 @@ export default function AttendeesPage() {
           </p>
         </div>
       )}
+
+      {/* Profile Detail Modal (Privacy-Safe) */}
+      <AnimatePresence>
+        {selected && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setSelected(null)}
+            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+          >
+            <motion.div
+              initial={{ scale: 0.94, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="theme-surface-elevated w-full max-w-sm rounded-3xl p-7 text-center relative space-y-4"
+            >
+              <button
+                type="button"
+                onClick={() => setSelected(null)}
+                aria-label="Close profile modal"
+                className="absolute top-4 right-4 h-8 w-8 rounded-full border flex items-center justify-center cursor-pointer"
+                style={{ borderColor: "var(--border)" }}
+              >
+                <X className="h-4 w-4" />
+              </button>
+              <div
+                className="h-20 w-20 rounded-full mx-auto flex items-center justify-center text-2xl font-extrabold text-white shadow-lg"
+                style={{ background: "linear-gradient(135deg, var(--primary), var(--accent-purple))" }}
+              >
+                {getInitials(selected.name)}
+              </div>
+              <div>
+                <h3 className="font-editorial text-2xl font-bold">{selected.name}</h3>
+                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary-theme mt-1">
+                  <GraduationCap className="h-4 w-4" />
+                  Class of 2021
+                </div>
+              </div>
+              <div className="rounded-2xl p-3.5 border text-xs" style={{ background: "var(--bg-soft)", borderColor: "var(--border)", color: "var(--text-secondary)" }}>
+                Status: <strong className="text-primary-theme">{selected.status === "Paid" ? "Confirmed" : "Registered"}</strong>
+                <div className="mt-1">Private contact details are protected and hidden publicly.</div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

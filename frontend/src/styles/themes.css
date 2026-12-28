@@ -7,6 +7,44 @@
    ============================================================ */
 
 :root,
+[data-theme="modern-blue"] {
+  --bg: #f5f8ff;
+  --bg-soft: #edf2ff;
+  --surface: #ffffff;
+  --surface-elevated: rgba(255, 255, 255, 0.88);
+  --surface-tint: #e8efff;
+  --border: rgba(20, 43, 89, 0.1);
+  --border-strong: rgba(36, 85, 214, 0.32);
+
+  --text: #18243a;
+  --text-secondary: #3b4c66;
+  --text-muted: #718096;
+
+  --primary: #2455d6;
+  --primary-deep: #142b59;
+  --primary-soft: #e6eeff;
+  --primary-contrast: #ffffff;
+
+  --accent-gold: #0ea5d8;
+  --accent-purple: #6757e8;
+  --accent-blue: #0ea5d8;
+  --accent-orange: #ea580c;
+
+  --hero-overlay: linear-gradient(
+    95deg,
+    rgba(245, 248, 255, 0.97) 0%,
+    rgba(245, 248, 255, 0.9) 42%,
+    rgba(20, 43, 89, 0.18) 76%,
+    rgba(20, 43, 89, 0.32) 100%
+  );
+  --shadow-card: 0 12px 32px rgba(20, 43, 89, 0.06);
+  --shadow-elevated: 0 24px 56px rgba(20, 43, 89, 0.13);
+  --leaf-color: #2455d6;
+  --leaf-opacity: 0.14;
+  --banner-bg: linear-gradient(115deg, #142b59 0%, #2455d6 48%, #6757e8 82%, #0ea5d8 100%);
+  --is-dark: 0;
+}
+
 [data-theme="light-nature"] {
   --bg: #fafcf8;
   --bg-soft: #f1f7f2;
@@ -159,44 +197,6 @@
   --is-dark: 1;
 }
 
-[data-theme="modern-blue"] {
-  --bg: #f6f9ff;
-  --bg-soft: #ecf3fe;
-  --surface: #ffffff;
-  --surface-elevated: rgba(255, 255, 255, 0.9);
-  --surface-tint: #e0edff;
-  --border: rgba(29, 78, 216, 0.13);
-  --border-strong: rgba(37, 99, 235, 0.34);
-
-  --text: #0f172a;
-  --text-secondary: #334155;
-  --text-muted: #64748b;
-
-  --primary: #1d4ed8;
-  --primary-deep: #1e3a8a;
-  --primary-soft: #e0edff;
-  --primary-contrast: #ffffff;
-
-  --accent-gold: #d9a441;
-  --accent-purple: #6366f1;
-  --accent-blue: #06b6d4;
-  --accent-orange: #ea580c;
-
-  --hero-overlay: linear-gradient(
-    90deg,
-    rgba(246, 249, 255, 0.96) 0%,
-    rgba(246, 249, 255, 0.88) 42%,
-    rgba(246, 249, 255, 0.14) 72%,
-    rgba(15, 23, 42, 0.14) 100%
-  );
-  --shadow-card: 0 10px 30px rgba(29, 78, 216, 0.07);
-  --shadow-elevated: 0 22px 52px rgba(29, 78, 216, 0.14);
-  --leaf-color: #0ea5e9;
-  --leaf-opacity: 0.18;
-  --banner-bg: linear-gradient(110deg, #1e3a8a 0%, #1d4ed8 55%, #0284c7 100%);
-  --is-dark: 0;
-}
-
 /* Base typography & smooth theme transitions */
 @layer base {
   html {
@@ -238,14 +238,21 @@
 }
 
 .btn-primary-theme {
-  background: var(--primary);
+  background: linear-gradient(135deg, var(--primary) 0%, var(--accent-purple) 100%);
   color: var(--primary-contrast);
   transition: transform 0.2s ease, background-color 0.25s ease, box-shadow 0.25s ease;
 }
 
 .btn-primary-theme:hover {
-  background: var(--primary-deep);
-  box-shadow: 0 12px 26px color-mix(in srgb, var(--primary) 30%, transparent);
+  transform: translateY(-1px);
+  box-shadow: 0 14px 30px color-mix(in srgb, var(--primary) 34%, transparent);
+}
+
+.text-gradient-brand {
+  background: linear-gradient(120deg, var(--primary) 0%, var(--accent-purple) 55%, var(--accent-blue) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .btn-outline-theme {

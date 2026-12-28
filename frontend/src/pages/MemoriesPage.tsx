@@ -225,10 +225,16 @@ export default function MemoriesPage() {
             </p>
             <div className="grid grid-cols-2 gap-2.5">
               {["Best Storyteller", "Always Late", "Meme Legend", "Dance Floor Star"].map((award) => (
-                <div key={award} className="rounded-xl p-3 border flex items-center gap-2 text-xs font-semibold" style={{ background: "var(--bg-soft)", borderColor: "var(--border)" }}>
+                <button
+                  key={award}
+                  type="button"
+                  onClick={() => showToast(`Nominated ${award} — share your pick on the Friendship Wall!`)}
+                  className="rounded-xl p-3 border flex items-center gap-2 text-xs font-semibold cursor-pointer hover:scale-[1.02] transition-transform text-left"
+                  style={{ background: "var(--bg-soft)", borderColor: "var(--border)", color: "var(--text)" }}
+                >
                   <Award className="h-4 w-4 text-amber-500 shrink-0" />
                   <span>{award}</span>
-                </div>
+                </button>
               ))}
             </div>
           </div>

@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Camera, ChevronLeft, ChevronRight, Copy, Film, Share2, UploadCloud, X } from "lucide-react";
 import { useReunion } from "../contexts/ReunionContext";
@@ -105,6 +105,21 @@ export default function GalleryPage() {
   };
 
   const currentLb = lightboxIdx !== null ? filtered[lightboxIdx] : null;
+
+  useEffect(() => {
+    if (lightboxIdx === null) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setLightboxIdx(null);
+      if (e.key === "ArrowLeft" && filtered.length > 1) {
+        setLightboxIdx((i) => (i === null ? null : (i - 1 + filtered.length) % filtered.length));
+      }
+      if (e.key === "ArrowRight" && filtered.length > 1) {
+        setLightboxIdx((i) => (i === null ? null : (i + 1) % filtered.length));
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [lightboxIdx, filtered.length]);
 
   return (
     <div className="pt-28 pb-12 mx-auto max-w-[1220px] px-4 sm:px-6 space-y-8">

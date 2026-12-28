@@ -62,7 +62,10 @@ export default function ContactPage() {
   const [sent, setSent] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
-  const displayEmail = settings.organizerEmail || ORGANIZER_EMAIL;
+  const displayEmail =
+    settings.organizerEmail && settings.organizerEmail !== "organizer@example.com"
+      ? settings.organizerEmail
+      : ORGANIZER_EMAIL;
 
   const handleCopyEmail = async () => {
     try {

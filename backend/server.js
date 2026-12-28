@@ -22,6 +22,13 @@ const PDFDocument = require("pdfkit");
 const XLSX = require("xlsx");
 const path = require("path");
 const fs = require("fs");
+const {
+  ensurePassToken,
+  generateTicketQrBuffer,
+  generateIcsBuffer,
+  generateInvitationPDF,
+  buildInvitationEmailHTML
+} = require("./invitationService");
 
 const app = express();
 const PORT = Number(process.env.PORT || 5000);
@@ -90,7 +97,7 @@ const CONFIRMED_EVENT = {
   upiNote:
     "After completing your payment, please share your payment reference with the organizer. Your payment will be manually verified.",
   upiQrImage: "",
-  organizerEmail: "",
+  organizerEmail: "reconnect2021@gmail.com",
   organizerPhone: "9705149936",
   whatsappUrl: "https://wa.me/919705149936",
   driveLink: "",
@@ -171,6 +178,10 @@ function readDB() {
       googleMapsUrl: "https://www.google.com/maps/dir/?api=1&destination=17.732042%2C78.445503",
       bingMapsUrl: "https://www.bing.com/maps?cp=17.732042~78.445503&lvl=15",
       venueWebsite: "http://www.rockviewfarm.in",
+      organizerEmail:
+        db.settings?.organizerEmail && db.settings.organizerEmail !== "organizer@example.com"
+          ? db.settings.organizerEmail
+          : "reconnect2021@gmail.com",
       organizerPhone: db.settings?.organizerPhone || "9705149936",
       whatsappUrl: "https://wa.me/919705149936"
     };
@@ -777,6 +788,47 @@ app.get("/api/admin/receipts/:attendeeId", requireAdmin, async (req, res) => {
   res.download(r.filePath, `${r.receiptNo}-${att.name.replace(/[^a-zA-Z0-9]/g, "_")}.pdf`);
 });
 
+// Preview personalized HTML invitation email in Admin
+app.get("/api/admin/invitations/:attendeeId/preview", requireAdmin, async (req, res) => {
+  const db = readDB();
+  const att = db.attendees.find((a) => a.id === req.params.attendeeId);
+  if (!att) return res.status(404).json({ error: "Attendee not found." });
+  ensurePassToken(att);
+  writeDB(db);
+
+  const ticketQrBuf = await generateTicketQrBuffer(att);
+  const ticketQrDataUri = `data:image/png;base64,${ticketQrBuf.toString("base64")}`;
+
+  const qrAbs = db.settings.upiQrImage ? path.join(__dirname, db.settings.upiQrImage.replace(/^\//, "")) : "";
+  const qrExists = qrAbs && fs.existsSync(qrAbs);
+  const upiQrDataUri = qrExists ? `data:image/png;base64,${fs.readFileSync(qrAbs).toString("base64")}` : "";
+
+  const html = buildInvitationEmailHTML({
+    attendee: att,
+    settings: db.settings,
+    hasHeroImg: false,
+    hasTicketQr: true,
+    hasUpiQr: Boolean(qrExists),
+    ticketQrDataUri,
+    upiQrDataUri
+  });
+  res.json({ html, passCode: att.passCode });
+});
+
+// Preview / Download personalized A4 PDF Invitation
+app.get("/api/admin/invitations/:attendeeId/pdf", requireAdmin, async (req, res) => {
+  const db = readDB();
+  const att = db.attendees.find((a) => a.id === req.params.attendeeId);
+  if (!att) return res.status(404).json({ error: "Attendee not found." });
+  ensurePassToken(att);
+  writeDB(db);
+
+  const ticketQrBuf = await generateTicketQrBuffer(att);
+  const qrAbs = db.settings.upiQrImage ? path.join(__dirname, db.settings.upiQrImage.replace(/^\//, "")) : "";
+  const pdf = await generateInvitationPDF(att, db.settings, ticketQrBuf, qrAbs, RECEIPTS_DIR);
+  res.download(pdf.filePath, pdf.filename);
+});
+
 app.get("/api/admin/export", requireAdmin, (_req, res) => {
   const db = readDB();
   const rows = db.attendees.map((a) => ({
@@ -817,6 +869,9 @@ app.post("/api/admin/emails/send", requireAdmin, async (req, res) => {
   const fromAddr = process.env.MAIL_FROM || process.env.SMTP_USER || "no-reply@reconnect21.local";
   const qrAbs = db.settings.upiQrImage ? path.join(__dirname, db.settings.upiQrImage.replace(/^\//, "")) : "";
   const qrExists = qrAbs && fs.existsSync(qrAbs);
+  const heroAbs = path.join(__dirname, "..", "frontend", "src", "assets", "hero-reunion.jpg");
+  const heroExists = fs.existsSync(heroAbs);
+  const icsBuf = generateIcsBuffer(db.settings);
 
   const results = [];
   for (const att of selected) {
@@ -824,10 +879,38 @@ app.post("/api/admin/emails/send", requireAdmin, async (req, res) => {
       results.push({ id: att.id, email: att.email, status: "skipped_duplicate" });
       continue;
     }
+    ensurePassToken(att);
+    const ticketQrBuf = await generateTicketQrBuffer(att);
     const content = buildTemplateContent(template, att, db.settings, customSubject, customMessage);
-    const html = buildEmeraldEmailHTML({ subject: content.subject, body: content.body, settings: db.settings, includeQr: content.includeQr, hasQrCid: content.includeQr && qrExists });
+
+    const html =
+      template === "invite"
+        ? buildInvitationEmailHTML({
+            attendee: att,
+            settings: db.settings,
+            hasHeroImg: heroExists,
+            hasTicketQr: true,
+            hasUpiQr: Boolean(qrExists)
+          })
+        : buildEmeraldEmailHTML({
+            subject: content.subject,
+            body: content.body,
+            settings: db.settings,
+            includeQr: content.includeQr,
+            hasQrCid: content.includeQr && qrExists
+          });
+
     const attachments = [];
-    if (content.includeQr && qrExists) attachments.push({ filename: "upi-qr.png", path: qrAbs, cid: "upi-qr" });
+    if (template === "invite") {
+      if (heroExists) attachments.push({ filename: "hero-reunion.jpg", path: heroAbs, cid: "hero-photo" });
+      attachments.push({ filename: "ticket-qr.png", content: ticketQrBuf, cid: "ticket-qr" });
+      attachments.push({ filename: "ReConnect-21-Friends-Meetup.ics", content: icsBuf, contentType: "text/calendar" });
+      const invPdf = await generateInvitationPDF(att, db.settings, ticketQrBuf, qrAbs, RECEIPTS_DIR);
+      attachments.push({ filename: invPdf.filename, path: invPdf.filePath });
+    }
+    if ((template === "invite" || content.includeQr) && qrExists) {
+      attachments.push({ filename: "upi-qr.png", path: qrAbs, cid: "upi-qr" });
+    }
     if (content.attachReceipt && att.status === "Paid") {
       const pdf = await generateReceiptPDF(att, db.settings);
       attachments.push({ filename: `${pdf.receiptNo}-Receipt.pdf`, path: pdf.filePath });
